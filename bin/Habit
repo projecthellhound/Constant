@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Backward-compatible alias: `Habit` now starts Constant.
+SOURCE="${BASH_SOURCE[0]}"; while [ -h "$SOURCE" ]; do SOURCE="$(readlink "$SOURCE")"; done
+exec "$(cd -P "$(dirname "$SOURCE")" && pwd)/constant" "$@"
