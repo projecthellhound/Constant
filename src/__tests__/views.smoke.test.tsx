@@ -85,7 +85,9 @@ describe('changed views render without runtime errors', () => {
   it('Calendar: week view by default with category chips and a Focus block with a custom timer (no mini calendar or overview boxes)', async () => {
     render(<CalendarView />);
     expect((await screen.findByRole('radio', { name: 'Week' })).getAttribute('aria-checked')).toBe('true');
-    for (const c of ['All', 'Tasks', 'Habits', 'Events', 'Focus', 'Personal', 'Work']) expect(screen.getByRole('button', { name: c })).toBeTruthy();
+    for (const c of ['All', 'Tasks', 'Events', 'Focus', 'Personal', 'Work']) expect(screen.getByRole('button', { name: c })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Habits' })).toBeNull();
+    expect(screen.getByLabelText('Activity stopwatch')).toBeTruthy();
     expect(screen.queryByLabelText('Agenda')).toBeNull();            // agenda / tasks / habits box was removed
     expect(screen.queryByRole('tab', { name: 'Habits' })).toBeNull();
     // Mini calendar, "Today summary" and "Today's overview" were removed in favor of one Focus block.

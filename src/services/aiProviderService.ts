@@ -2,7 +2,7 @@ import { db, AISettings, AIProviderProfile } from '../db/schema';
 import { getAIContext, generateBuiltinAnalyticalResponse } from '../engine/aiContextEngine';
 
 export const DEFAULT_LOCAL_PROFILE: AIProviderProfile = {
-  model: 'llama3.1',
+  model: 'qwen2.5:3b-instruct',
   endpoint: 'http://localhost:11434/v1/chat/completions',
   apiKey: '',
 };
@@ -154,7 +154,7 @@ export async function testAIConnection(settings: AISettings): Promise<{ success:
 
   if (isLocal) {
     const endpoint = normalizeEndpointUrl(settings.endpoint || 'http://localhost:11434/v1/chat/completions', true);
-    const model = settings.model || 'llama3.1';
+    const model = settings.model || 'qwen2.5:3b-instruct';
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 6000);
@@ -283,7 +283,7 @@ CRITICAL RULES:
   `.trim();
 
   const endpoint = normalizeEndpointUrl(settings.endpoint, isLocal);
-  const model = settings.model || (isLocal ? 'llama3.1' : 'gpt-4o-mini');
+  const model = settings.model || (isLocal ? 'qwen2.5:3b-instruct' : 'gpt-4o-mini');
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',

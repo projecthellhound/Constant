@@ -69,41 +69,42 @@ export const TransactionForm: React.FC<Props> = ({ accounts, transaction, onDone
   };
 
   const TYPES: [TxType, string][] = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']];
+  const min0: React.CSSProperties = { minWidth: 0 };
   return (
-    <form onSubmit={submit} aria-label="Transaction form" style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-      <div role="radiogroup" aria-label="Transaction type" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-        {TYPES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={type === v} className="btn btn-xs" style={{ borderRadius: 0, height: 32, background: type === v ? 'var(--accent-primary)' : 'var(--bg-surface)', color: type === v ? 'var(--text-on-accent)' : 'var(--text-primary)' }} onClick={() => setType(v)}>{l}</button>)}
+    <form onSubmit={submit} aria-label="Transaction form" style={{ display: 'flex', flexDirection: 'column', gap: '0.48rem', width: '100%', boxSizing: 'border-box' }}>
+      <div role="radiogroup" aria-label="Transaction type" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+        {TYPES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={type === v} className="btn btn-xs" style={{ borderRadius: 0, height: 34, background: type === v ? 'var(--accent-primary)' : 'var(--bg-surface)', color: type === v ? 'var(--text-on-accent)' : 'var(--text-primary)' }} onClick={() => setType(v)}>{l}</button>)}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 86px', gap: 8 }}>
-        <div className="form-group"><label className="form-label" htmlFor="tx-amount">Amount</label><input id="tx-amount" className="form-input num" type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-        <div className="form-group"><label className="form-label" htmlFor="tx-currency">Currency</label><select id="tx-currency" className="form-select" value={currency} onChange={(e) => void setGlobalCurrency(e.target.value)}>{CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</select></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 104px', gap: 8 }}>
+        <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-amount">Amount</label><input id="tx-amount" className="form-input num" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+        <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-currency">Currency</label><select id="tx-currency" className="form-select" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} value={currency} onChange={(e) => void setGlobalCurrency(e.target.value)}>{CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</select></div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: type === 'transfer' ? '1fr' : '1fr 1fr', gap: 8 }}>
-        <div className="form-group"><label className="form-label" htmlFor="tx-account">{type === 'transfer' ? 'From account' : 'Account'}</label>
-          <select id="tx-account" className="form-select" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+      <div style={{ display: 'grid', gridTemplateColumns: type === 'transfer' ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
+        <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-account">{type === 'transfer' ? 'From account' : 'Account'}</label>
+          <select id="tx-account" className="form-select" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             {accounts.length === 0 && <option value="">No accounts — add one in Accounts</option>}{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
-        {type !== 'transfer' && <div className="form-group"><label className="form-label" htmlFor="tx-category">Category</label><input id="tx-category" className="form-input" list="tx-categories" value={category} placeholder="Food, Transport…" onChange={(e) => setCategory(e.target.value)} /><datalist id="tx-categories">{[...DEFAULT_CATEGORIES, ...known].map((c) => <option key={c} value={c} />)}</datalist></div>}
+        {type !== 'transfer' && <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-category">Category</label><input id="tx-category" className="form-input" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} list="tx-categories" value={category} placeholder="Food, Transport…" onChange={(e) => setCategory(e.target.value)} /><datalist id="tx-categories">{[...DEFAULT_CATEGORIES, ...known].map((c) => <option key={c} value={c} />)}</datalist></div>}
       </div>
-      {type === 'transfer' && <div className="form-group"><label className="form-label" htmlFor="tx-to">To account</label><select id="tx-to" className="form-select" value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}><option value="">Select…</option>{accounts.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <div className="form-group"><label className="form-label" htmlFor="tx-date">Date</label><input id="tx-date" className="form-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-        <div className="form-group"><label className="form-label" htmlFor="tx-time">Time</label><input id="tx-time" className="form-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
+      {type === 'transfer' && <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-to">To account</label><select id="tx-to" className="form-select" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}><option value="">Select…</option>{accounts.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
+        <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-date">Date</label><input id="tx-date" className="form-input" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-time">Time</label><input id="tx-time" className="form-input" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <div className="form-group"><label className="form-label" htmlFor="tx-merchant">Merchant (optional)</label><input id="tx-merchant" className="form-input" placeholder="e.g. Zomato, Amazon" value={merchant} onChange={(e) => setMerchant(e.target.value)} /></div>
-        <div className="form-group"><label className="form-label" htmlFor="tx-desc">Description (optional)</label><input id="tx-desc" className="form-input" placeholder="e.g. Lunch with friends" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
+        <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-merchant">Merchant (optional)</label><input id="tx-merchant" className="form-input" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} placeholder="e.g. Zomato, Amazon" value={merchant} onChange={(e) => setMerchant(e.target.value)} /></div>
+        <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-desc">Description (optional)</label><input id="tx-desc" className="form-input" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} placeholder="e.g. Lunch with friends" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
       </div>
-      <div className="form-group"><label className="form-label" htmlFor="tx-notes">Notes (optional)</label><textarea id="tx-notes" className="form-textarea" rows={1} placeholder="Add a note…" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-      <div className="form-group"><label className="form-label" htmlFor="tx-tag">Tags</label>
+      <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-notes">Notes (optional)</label><textarea id="tx-notes" className="form-textarea" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} rows={2} placeholder="Add a note…" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+      <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-tag">Tags</label>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {tags.map((t) => <span key={t} className="chip chip-neutral">#{t}<button type="button" className="link-action" style={{ padding: 0 }} aria-label={`Remove tag ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))}><X size={11} /></button></span>)}
-          <input id="tx-tag" className="form-input" style={{ width: 110, minHeight: 30, padding: '0.2rem 0.5rem' }} placeholder="Add tag" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); } }} />
+          <input id="tx-tag" className="form-input" style={{ flex: '1 1 100px', minWidth: 0, minHeight: 32, padding: '0.2rem 0.5rem' }} placeholder="Add tag" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); } }} />
           <button type="button" className="btn btn-secondary btn-xs" aria-label="Add tag" onClick={addTag}><Plus size={12} /></button>
         </div></div>
       {error && <p role="alert" className="chip chip-danger" style={{ alignSelf: 'flex-start' }}>{error}</p>}
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 8, marginTop: '0.25rem' }}>
         {onCancel && <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={onCancel}>Cancel</button>}
-        <button type="submit" className="btn btn-primary" style={{ flex: 2 }}>{transaction ? 'Update Transaction' : 'Save Transaction'}</button>
+        <button type="submit" className="btn btn-primary" style={{ flex: 2, minHeight: 40 }}>{transaction ? 'Update Transaction' : 'Save Transaction'}</button>
       </div>
     </form>
   );

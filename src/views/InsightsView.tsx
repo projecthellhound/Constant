@@ -127,7 +127,7 @@ export const InsightsView: React.FC<Props> = ({ setActiveTab }) => {
 
   const userName = settings?.userName || 'there';
   const hr = new Date().getHours(); const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-  const activeModel = aiSettings?.model || (aiSettings?.mode === 'cloud' ? 'gpt-4o-mini' : 'llama3.1');
+  const activeModel = aiSettings?.model || (aiSettings?.mode === 'cloud' ? 'gpt-4o-mini' : 'qwen2.5:3b-instruct');
   const toneVar = (t: string) => (t === 'success' ? 'var(--success)' : t === 'warning' ? 'var(--warning)' : t === 'danger' ? 'var(--danger)' : 'var(--info)');
   const ctx: [React.ReactNode, string, string][] = [
     [<Calendar size={16} key="a" />, 'Date', format(new Date(), 'EEE, MMM d, yyyy')], [<BarChart2 size={16} key="b" />, 'Active Habits', `${doneToday} / ${active.length} completed`],

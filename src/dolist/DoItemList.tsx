@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarClock, CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Circle, Plus, Trash2, XCircle } from 'lucide-react';
 import { format, isValid, parseISO } from 'date-fns';
 import { db, DoItem } from '../db/schema';
 import { addDoItem, deleteDoItem, scheduleDoItem, summarizeDoItems, toggleDoItem } from './doService';
@@ -63,9 +63,10 @@ export const DoItemList: React.FC<Props> = ({ taskId, hideHeader, placeholder = 
             <li key={item.id} style={{ padding: '0.45rem 0.65rem', background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                 <button type="button" aria-label={item.completed ? `Mark "${item.title}" not done` : `Mark "${item.title}" done`} aria-pressed={item.completed} onClick={() => toggleDoItem(item)} style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, display: 'flex' }}>
-                  {item.completed ? <CheckCircle2 size={18} style={{ color: 'var(--accent-secondary)' }} /> : <Circle size={18} style={{ color: 'var(--text-muted)' }} />}
+                  {item.completed ? <CheckCircle2 size={18} style={{ color: 'var(--accent-secondary)' }} /> : item.status === 'missed' ? <XCircle size={18} style={{ color: 'var(--danger)' }} aria-label="Missed" /> : <Circle size={18} style={{ color: 'var(--text-muted)' }} />}
                 </button>
-                <span style={{ flex: 1, minWidth: 0, fontSize: '0.85rem', color: item.completed ? 'var(--text-muted)' : 'var(--text-primary)', textDecoration: item.completed ? 'line-through' : 'none' }}>{item.title}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: '0.85rem', color: item.completed ? 'var(--text-muted)' : item.status === 'missed' ? 'var(--danger)' : 'var(--text-primary)', textDecoration: item.completed ? 'line-through' : 'none' }}>{item.title}</span>
+                {item.status === 'missed' && !item.completed && <span className="chip chip-danger" style={{ fontSize: '0.68rem', padding: '1px 6px' }}>Missed</span>}
                 {when && <span style={{ fontSize: '0.7rem', color: 'var(--accent-secondary)', background: 'var(--accent-soft)', padding: '0.1rem 0.45rem', borderRadius: 10, whiteSpace: 'nowrap' }}>{when}</span>}
                 <button type="button" className="btn btn-icon btn-xs" aria-label={`Schedule "${item.title}"`} aria-expanded={editingId === item.id} onClick={() => setEditingId(editingId === item.id ? null : item.id)} style={{ padding: 2, color: item.scheduledDate ? 'var(--accent-secondary)' : 'var(--text-muted)' }}>
                   <CalendarClock size={14} />

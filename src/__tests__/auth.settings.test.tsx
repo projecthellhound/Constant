@@ -205,10 +205,10 @@ describe('Appearance: three themes, five fonts, ten backgrounds', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Appearance/ }));
     fireEvent.click(screen.getByRole('radio', { name: /Dark Mode/ }));
     fireEvent.click(screen.getByRole('radio', { name: /Source Serif 4/ }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Cosmic Nebula background' }));
-    await waitFor(async () => expect(await db.settings.get('default')).toMatchObject({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'cosmic-nebula' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Azure Wave background' }));
+    await waitFor(async () => expect(await db.settings.get('default')).toMatchObject({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'azure-wave' }));
     const r = document.documentElement;
-    expect(r.getAttribute('data-theme')).toBe('dark-mode'); expect(r.getAttribute('data-bg')).toBe('cosmic-nebula');
+    expect(r.getAttribute('data-theme')).toBe('dark-mode'); expect(r.getAttribute('data-bg')).toBe('azure-wave');
     expect(r.style.getPropertyValue('--font-heading')).toContain('Source Serif 4');
     expect(r.style.getPropertyValue('--text-primary')).toBe('#E9EEF4');   // light text on the dark theme
   });

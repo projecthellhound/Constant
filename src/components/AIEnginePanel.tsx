@@ -46,7 +46,7 @@ export const AIEnginePanel: React.FC = () => {
   const [showApiKey, setShowApiKey] = useState(false);
   const [testResult, setTestResult] = useState<{ success?: boolean; message?: string } | null>(null);
   const [isTesting, setIsTesting] = useState(false);
-  const [localModels, setLocalModels] = useState<string[]>(['llama3.1', 'qwen2.5:3b-instruct', 'gemma2:2b', 'mistral']);
+  const [localModels, setLocalModels] = useState<string[]>(['qwen2.5:3b-instruct', 'llama3.1', 'gemma2:2b', 'mistral']);
 
   const draftRef = useRef<Draft | null>(null);
   const lastSavedRef = useRef<string>('');

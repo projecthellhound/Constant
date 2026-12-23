@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlarmClock, Bell, BellRing, CheckSquare, StickyNote } from 'lucide-react';
 import { db } from '../db/schema';
 import { TimeListEditor } from './TimeListEditor';
 import { DEFAULT_TASK_SUMMARY, MODE_DEFAULT_TIMES, TaskSummaryConfig, sortTimes } from './schedule';
 import { notificationPermission, requestNotificationPermission, sendSystemNotification } from './platform';
+import { playNotificationTone } from '../lib/sound';
 
 const MODES: { id: TaskSummaryConfig['mode']; label: string; hint: string }[] = [
   { id: 'once', label: 'Once daily', hint: 'One summary in the evening.' },
@@ -16,19 +17,31 @@ export const NotificationSettings: React.FC = () => {
   const settings = useLiveQuery(() => db.settings.get('default'));
   const [perm, setPerm] = useState(notificationPermission());
   const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    const sync = () => setPerm(notificationPermission());
+    sync();
+    window.addEventListener('focus', sync);
+    return () => window.removeEventListener('focus', sync);
+  }, []);
+
   if (!settings) return null;
   const cfg: TaskSummaryConfig = { ...DEFAULT_TASK_SUMMARY, ...(settings.taskSummary || {}) };
   const save = (patch: Partial<TaskSummaryConfig>) => db.settings.update('default', { taskSummary: { ...cfg, ...patch } });
   const habitsOn = settings.habitRemindersEnabled !== false;
   const taskDueOn = settings.taskDueRemindersEnabled !== false;
   const enable = async () => { setPerm(await requestNotificationPermission()); };
-  const test = async () => { const ok = await sendSystemNotification('CONSTANT', 'Notifications are working.', 'test'); setMsg(ok ? 'Test notification sent.' : 'System notifications are not allowed here — in-app pop-ups will still appear while the app is open.'); };
+  const test = async () => {
+    playNotificationTone();
+    const ok = await sendSystemNotification('CONSTANT', 'Notifications are working.', 'test');
+    setMsg(ok ? 'Test notification sent with your active notification tone.' : 'System notifications are not allowed here — in-app pop-ups and tones will still play while the app is open.');
+  };
 
   return (
     <>
       <section className="liquid-panel" aria-label="Notification permission">
         <h3 className="panel-title" style={{ marginBottom: 4 }}><Bell size={18} /> Notifications</h3>
-        <p className="subtitle" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>Pop-ups appear inside the app whenever it is open. Allow system notifications to also get them as native alerts.</p>
+        <p className="subtitle" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>Pop-ups and alert tones appear inside the app whenever it is open. Allow system notifications to also get them as native alerts.</p>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <span className={`chip ${perm === 'granted' ? 'chip-success' : 'chip-neutral'}`}>System notifications: {perm === 'granted' ? 'allowed' : perm === 'denied' ? 'blocked' : perm === 'unsupported' ? 'unsupported' : 'not yet allowed'}</span>
           {perm !== 'granted' && perm !== 'unsupported' && <button type="button" className="btn btn-primary btn-xs" onClick={enable}>Allow notifications</button>}
@@ -37,11 +50,9 @@ export const NotificationSettings: React.FC = () => {
         {msg && <p role="status" className="subtitle" style={{ fontSize: '0.8rem', marginTop: '0.6rem' }}>{msg}</p>}
       </section>
 
-      {/* One unified Reminders panel: habits, tasks (both a due-time ping and the daily summary)
-          and notes all share it, instead of separate, inconsistently-sized boxes per area. */}
       <section className="liquid-panel" aria-label="Reminders">
         <h3 className="panel-title" style={{ marginBottom: 4 }}><AlarmClock size={18} /> Reminders</h3>
-        <p className="subtitle" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>One place for every scheduled reminder — habits, tasks and notes. If something isn't completed or skipped within 5 minutes of its time, it's automatically marked missed.</p>
+        <p className="subtitle" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>One place for every scheduled reminder — habits, tasks, scheduled events, and notes. If something isn't completed or skipped within 5 minutes of its time, it's automatically marked missed with an X.</p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem' }}>
@@ -50,7 +61,7 @@ export const NotificationSettings: React.FC = () => {
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem' }}>
             <input type="checkbox" checked={taskDueOn} onChange={(e) => db.settings.update('default', { taskDueRemindersEnabled: e.target.checked })} />
-            <CheckSquare size={15} aria-hidden="true" /> Task due-time reminders <span className="subtitle" style={{ fontSize: '0.78rem' }}>— set a due time on any task to get pinged right then.</span>
+            <CheckSquare size={15} aria-hidden="true" /> Task due-time reminders <span className="subtitle" style={{ fontSize: '0.78rem' }}>— pings at task or scheduled event time and alerts if uncompleted.</span>
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem' }}>
             <input type="checkbox" checked disabled readOnly />

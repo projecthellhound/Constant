@@ -145,7 +145,7 @@ export const FinanceView: React.FC = () => {
       </div>
 
       {/* Finance Module Tabs */}
-      <div className="fin-tabs" style={{ display: 'flex', gap: '0.5rem', margin: '1rem 0' }}>
+      <div className="fin-tabs" style={{ display: 'flex', gap: '0.45rem', margin: '0.5rem 0' }}>
         {[
           { id: 'overview', label: 'Overview' },
           { id: 'transactions', label: 'Transactions' },

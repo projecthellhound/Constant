@@ -63,6 +63,6 @@ describe('Dexie v4 -> v6 upgrade (users who never installed v5)', () => {
     // AI profiles
     const ai = (await db.aiSettings.get('default'))!;
     expect(ai.profiles!.cloud).toMatchObject({ model: 'deepseek-chat', apiKey: 'sk-secret-1234' });
-    expect(ai.profiles!.local.model).toBe('llama3.1');
+    expect(ai.profiles!.local.model).toBe('qwen2.5:3b-instruct');
   });
 });

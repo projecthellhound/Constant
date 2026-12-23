@@ -18,7 +18,7 @@ export const sortTimes = (times: string[]) => Array.from(new Set(times.filter(is
 
 export const habitScheduledOn = (h: Habit, d: Date) => (h.frequencyMode === 'custom' && h.selectedDays?.length ? h.selectedDays.includes(getDay(d)) : true);
 
-export interface DueNotification { key: string; kind: 'habit' | 'tasks' | 'note'; title: string; body: string; habitId?: string; actionable?: boolean }
+export interface DueNotification { key: string; kind: 'habit' | 'tasks' | 'note'; title: string; body: string; habitId?: string; taskId?: string; doItemId?: string; actionable?: boolean }
 
 const withinWindow = (nowMin: number, t: string) => { const diff = nowMin - minutesOf(t); return diff >= 0 && diff <= GRACE_MINUTES; };
 
@@ -35,7 +35,33 @@ export function dueTaskTimeReminders(now: Date, tasks: Task[], fired: Set<string
     const time = t.dueTime as string;
     const key = `task:${t.id}:${today}:${time}`;
     if (fired.has(key) || !withinWindow(nm, time)) continue;
-    out.push({ key, kind: 'tasks', title: t.title, body: `“${t.title}” is due now.` });
+    out.push({ key, kind: 'tasks', taskId: t.id, title: t.title, body: `“${t.title}” is due now.` });
+  }
+  return out;
+}
+
+/** Scheduled calendar events / Do-List steps due at a specific time today. */
+export function dueDoItemReminders(now: Date, doItems: DoItem[], tasks: Task[], fired: Set<string>, enabled = true): DueNotification[] {
+  if (!enabled) return [];
+  const today = format(now, 'yyyy-MM-dd');
+  const nm = nowMinutes(now);
+  const taskMap = new Map(tasks.map((t) => [t.id, t]));
+  const out: DueNotification[] = [];
+  for (const it of doItems) {
+    if (it.completed || it.status === 'skipped' || it.status === 'missed') continue;
+    if (it.scheduledDate !== today || !isValidTime(it.scheduledTime || '')) continue;
+    const time = it.scheduledTime as string;
+    const key = `do:${it.id}:${today}:${time}`;
+    if (fired.has(key) || !withinWindow(nm, time)) continue;
+    const parent = taskMap.get(it.taskId);
+    out.push({
+      key,
+      kind: 'tasks',
+      doItemId: it.id,
+      taskId: it.taskId,
+      title: it.title,
+      body: parent ? `Scheduled event (${parent.title}) starts now.` : 'Scheduled event starts now.',
+    });
   }
   return out;
 }
@@ -70,11 +96,17 @@ export function dueMissedHabits(now: Date, habits: Habit[], logs: HabitLog[]): s
   const nm = nowMinutes(now);
   const out: string[] = [];
   for (const h of habits) {
-    if (h.archived || h.paused || !h.reminderTimes?.length || !habitScheduledOn(h, now)) continue;
+    if (h.archived || h.paused || !habitScheduledOn(h, now)) continue;
     const resolved = logs.some((l) => l.habitId === h.id && l.date === date);
     if (resolved) continue;
-    const times = sortTimes(h.reminderTimes);
-    const earliest = times[0];
+    let earliest: string | undefined;
+    if (h.reminderTimes?.length) {
+      earliest = sortTimes(h.reminderTimes)[0];
+    } else if (isValidTime(h.startTime || '')) {
+      const [hh, mm] = (h.startTime as string).split(':').map(Number);
+      const h24 = h.amPm ? (hh % 12) + (h.amPm === 'PM' ? 12 : 0) : hh;
+      earliest = `${String(h24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
     if (!earliest) continue;
     const elapsed = nm - minutesOf(earliest);
     if (elapsed >= AUTO_MISS_MINUTES) out.push(h.id);
@@ -117,6 +149,22 @@ export function dueMissedTasks(now: Date, tasks: Task[]): string[] {
     if (t.dueDate !== today || !isValidTime(t.dueTime || '')) continue;
     if (['completed', 'cancelled', 'deferred', 'missed'].includes(t.status)) continue;
     if (nm - minutesOf(t.dueTime as string) >= AUTO_MISS_MINUTES) out.push(t.id);
+  }
+  return out;
+}
+
+/**
+ * Scheduled Do-List steps / calendar events that have gone AUTO_MISS_MINUTES (5 min) past their
+ * scheduled time without being completed or skipped.
+ */
+export function dueMissedDoItems(now: Date, doItems: DoItem[]): string[] {
+  const today = format(now, 'yyyy-MM-dd');
+  const nm = nowMinutes(now);
+  const out: string[] = [];
+  for (const it of doItems) {
+    if (it.completed || it.status === 'skipped' || it.status === 'missed') continue;
+    if (it.scheduledDate !== today || !isValidTime(it.scheduledTime || '')) continue;
+    if (nm - minutesOf(it.scheduledTime as string) >= AUTO_MISS_MINUTES) out.push(it.id);
   }
   return out;
 }

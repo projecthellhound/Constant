@@ -111,6 +111,7 @@ export interface DoItem {
   title: string;
   completed: boolean;
   completedAt?: string | null;
+  status?: 'pending' | 'completed' | 'skipped' | 'missed';
   scheduledDate?: string;  // yyyy-MM-dd — the only place task work is scheduled
   scheduledTime?: string;  // HH:mm
   durationMinutes?: number;
@@ -551,7 +552,7 @@ export class HabitOSDatabase extends Dexie {
         const aiTable = tx.table('aiSettings');
         const ai = await aiTable.get('default');
         if (ai && !ai.profiles) {
-          const localDefault = { model: 'llama3.1', endpoint: 'http://localhost:11434/v1/chat/completions', apiKey: '' };
+          const localDefault = { model: 'qwen2.5:3b-instruct', endpoint: 'http://localhost:11434/v1/chat/completions', apiKey: '' };
           const cloudDefault = { model: 'gpt-4o-mini', endpoint: 'https://api.openai.com/v1', apiKey: '' };
           const active = { model: ai.model || '', endpoint: ai.endpoint || '', apiKey: ai.apiKey || '' };
           await aiTable.put({

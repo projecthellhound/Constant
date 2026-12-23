@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
-import { Eye, EyeOff, LogIn, MoreVertical, UserPlus, Users } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Eye, EyeOff, LogIn, MoreVertical, Plus, UserPlus, Users } from 'lucide-react';
 import { Brand } from './Brand';
 import { createAccount, signIn } from '../auth/account';
 import { isValidEmail, validatePasswordStrength } from '../auth/crypto';
 import { SwitchUserModal } from './SwitchUserModal';
+import { hasRecognizedTable, importTables } from '../db/backup';
+import { db } from '../db/schema';
+import { playCreate } from '../lib/sound';
 
 interface Props { mode: 'create' | 'login'; knownName?: string; knownEmail?: string; onAuthenticated: () => void }
 
@@ -19,7 +22,41 @@ export const LoginPortal: React.FC<Props> = ({ mode, knownName, knownEmail, onAu
   const [fails, setFails] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [restoreMsg, setRestoreMsg] = useState('');
+  const backupRef = useRef<HTMLInputElement | null>(null);
   const creating = mode === 'create';
+
+  const onRestoreFile = (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setRestoreMsg('');
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const data = JSON.parse(String(e.target?.result || ''));
+        if (!data || typeof data !== 'object' || !hasRecognizedTable(data)) {
+          setError('Not a valid Constant backup file.');
+          return;
+        }
+        setBusy(true);
+        await importTables(data);
+        playCreate();
+        const restored = await db.settings.get('default');
+        if (restored && !restored.passwordHash && !restored.appPassword) {
+          onAuthenticated();
+        } else {
+          setRestoreMsg('Backup restored! Sign in to continue.');
+        }
+      } catch (err: any) {
+        setError(`Restore failed: ${err?.message || 'invalid file'}`);
+      } finally {
+        setBusy(false);
+        ev.target.value = '';
+      }
+    };
+    reader.readAsText(file);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +91,21 @@ export const LoginPortal: React.FC<Props> = ({ mode, knownName, knownEmail, onAu
               <h1 style={{ fontSize: '1.4rem' }}>{creating ? 'Create your account' : knownName ? `Welcome back, ${knownName}` : 'Welcome back'}</h1>
               <p className="subtitle" style={{ fontSize: '0.85rem', marginTop: 4 }}>{creating ? 'Your data stays on this device. Set up a profile to get started.' : 'Sign in to continue to your routine tracker.'}</p>
             </div>
-            {!creating && (
+            {creating ? (
+              <div style={{ flex: 'none' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-icon"
+                  title="Restore from backup file"
+                  aria-label="Restore from backup file"
+                  disabled={busy}
+                  onClick={() => backupRef.current?.click()}
+                >
+                  <Plus size={16} />
+                </button>
+                <input ref={backupRef} type="file" accept="application/json,.json" hidden aria-label="Backup JSON file" onChange={onRestoreFile} />
+              </div>
+            ) : (
               <div style={{ position: 'relative', flex: 'none' }}>
                 <button type="button" className="btn btn-secondary btn-icon" aria-label="Account options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MoreVertical size={16} /></button>
                 {menuOpen && (
@@ -75,6 +126,7 @@ export const LoginPortal: React.FC<Props> = ({ mode, knownName, knownEmail, onAu
           </div>
           {creating && <div className="form-group"><label className="form-label" htmlFor="auth-confirm">Confirm password</label><input id="auth-confirm" className="form-input" type={show ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></div>}
           {error && <p role="alert" className="chip chip-danger" style={{ alignSelf: 'flex-start', whiteSpace: 'normal' }}>{error}</p>}
+          {restoreMsg && <p role="status" className="chip chip-success" style={{ alignSelf: 'flex-start', whiteSpace: 'normal' }}>{restoreMsg}</p>}
           <button type="submit" className="btn btn-primary" disabled={busy} style={{ height: 44 }}>{creating ? <><UserPlus size={16} /> Create account</> : <><LogIn size={16} /> Sign in</>}</button>
         </form>
       </main>

@@ -1,10 +1,24 @@
-import React from 'react';
-import { AlertCircle, Check, Palette } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertCircle, Check, Palette, Volume2, Play } from 'lucide-react';
 import { useTheme } from './ThemeProvider';
 import { FONTS, THEME_LIST, THEMES, ThemeDefinition } from './themes';
 import { BACKGROUNDS, BACKGROUND_BY_ID } from './backgrounds';
 import { computeAdaptive } from './adaptive';
 import { contrastRatio } from './validation';
+import {
+  FOCUS_TONES,
+  FocusToneId,
+  NOTIFICATION_TONES,
+  NotificationToneId,
+  getFocusTone,
+  getNotificationTone,
+  playFocusTone,
+  playNotificationTone,
+  setFocusTone,
+  setNotificationTone,
+  setSoundEnabled,
+  soundEnabled,
+} from '../lib/sound';
 
 /** Miniature, self-contained rendering of a theme using the theme's own tokens. */
 const MiniPreview: React.FC<{ theme: ThemeDefinition }> = ({ theme }) => {
@@ -33,17 +47,36 @@ const optionStyle = (selected: boolean): React.CSSProperties => ({ textAlign: 'l
 
 export const AppearanceSection: React.FC = () => {
   const { preference, setPreference, saveState } = useTheme();
+  const [uiSound, setUiSound] = useState(soundEnabled);
+  const [notifyTone, setNotifyToneState] = useState<NotificationToneId>(getNotificationTone);
+  const [focusTone, setFocusToneState] = useState<FocusToneId>(getFocusTone);
+
   const theme = THEMES[preference.themeId];
   const bg = BACKGROUND_BY_ID[preference.backgroundId];
   const ad = computeAdaptive(theme, bg);
   const readable = contrastRatio(theme.tokens['--text-muted'], ad.worstCanvasHex);
-  const groups: { label: string; items: typeof BACKGROUNDS }[] = [{ label: 'Light backgrounds', items: BACKGROUNDS.filter((b) => b.group === 'light') }, { label: 'Dark backgrounds', items: BACKGROUNDS.filter((b) => b.group === 'dark') }];
+  const groups: { label: string; items: typeof BACKGROUNDS }[] = [
+    { label: 'Light backgrounds', items: BACKGROUNDS.filter((b) => b.group === 'light') },
+    { label: 'Dark backgrounds', items: BACKGROUNDS.filter((b) => b.group === 'dark') },
+  ];
+
+  const selectNotifyTone = (id: NotificationToneId) => {
+    setNotificationTone(id);
+    setNotifyToneState(id);
+    if (id !== 'none') playNotificationTone(id);
+  };
+
+  const selectFocusTone = (id: FocusToneId) => {
+    setFocusTone(id);
+    setFocusToneState(id);
+    if (id !== 'none') playFocusTone(id);
+  };
 
   return (
     <section className="liquid-panel" aria-labelledby="appearance-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <div>
         <h3 id="appearance-heading" style={{ fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Palette size={20} /> Appearance</h3>
-        <p className="subtitle" style={{ fontSize: '0.875rem', marginTop: 4 }}>Choose a theme, font and background. Colors adapt automatically so text always stays readable.</p>
+        <p className="subtitle" style={{ fontSize: '0.875rem', marginTop: 4 }}>Choose a background, theme, font, and sound tones. Selecting a background automatically pairs its matching theme, and you can also customize the theme independently.</p>
       </div>
 
       <div>
@@ -98,18 +131,93 @@ export const AppearanceSection: React.FC = () => {
             <div role="radiogroup" aria-label={g.label} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '0.75rem' }}>
               {g.items.map((b) => {
                 const selected = preference.backgroundId === b.id;
+                const pairedName = THEMES[b.themeId].name;
                 return (
-                  <button key={b.id} type="button" role="radio" aria-checked={selected} aria-label={`${b.name} background`} onClick={() => setPreference({ backgroundId: b.id })} style={{ ...optionStyle(selected), padding: 6 }}>
+                  <button key={b.id} type="button" role="radio" aria-checked={selected} aria-label={`${b.name} background`} onClick={() => setPreference({ backgroundId: b.id, themeId: b.themeId })} style={{ ...optionStyle(selected), padding: 6 }}>
                     <div style={{ position: 'relative', aspectRatio: '2 / 1', borderRadius: 8, overflow: 'hidden', backgroundImage: `url("${b.thumb}")`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
                       <span className="num" style={{ position: 'absolute', top: 5, left: 5, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '0.66rem', fontWeight: 700, borderRadius: 5, padding: '1px 6px' }}>{String(b.n).padStart(2, '0')}</span>
                       {selected && <span style={{ position: 'absolute', top: 5, right: 5, background: 'var(--accent-primary)', color: 'var(--text-on-accent)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Check size={12} /></span>}
                     </div>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 600, padding: '6px 2px 2px' }}>{b.name}</div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 600, padding: '6px 2px 0' }}>{b.name}</div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', padding: '1px 2px 2px' }}>Theme: {pairedName}</div>
                   </button>);
               })}
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Sound & Tones */}
+      <div style={{ borderTop: '1px solid var(--divider)', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <h4 style={{ fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}><Volume2 size={16} /> Sound &amp; Tones</h4>
+            <p className="subtitle" style={{ fontSize: '0.8rem', marginTop: 2 }}>Choose your notification chime, focus-block alarm, and UI feedback sounds.</p>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={uiSound}
+              onChange={(e) => {
+                setSoundEnabled(e.target.checked);
+                setUiSound(e.target.checked);
+              }}
+            />
+            UI click sounds
+          </label>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+          <div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>Notification Tone</div>
+            <div role="radiogroup" aria-label="Notification tone" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {NOTIFICATION_TONES.map((t) => {
+                const selected = notifyTone === t.id;
+                return (
+                  <div key={t.id} style={{ ...optionStyle(selected), padding: '0.55rem 0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }} onClick={() => selectNotifyTone(t.id)} role="radio" aria-checked={selected} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNotifyTone(t.id); } }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {selected && <Check size={14} style={{ color: 'var(--accent-primary)' }} />}
+                        {t.label}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t.description}</div>
+                    </div>
+                    {t.id !== 'none' && (
+                      <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label={`Preview ${t.label}`} onClick={(e) => { e.stopPropagation(); playNotificationTone(t.id); }}>
+                        <Play size={12} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>Focus Block &amp; Timer Alarm</div>
+            <div role="radiogroup" aria-label="Focus block tone" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {FOCUS_TONES.map((t) => {
+                const selected = focusTone === t.id;
+                return (
+                  <div key={t.id} style={{ ...optionStyle(selected), padding: '0.55rem 0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }} onClick={() => selectFocusTone(t.id)} role="radio" aria-checked={selected} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectFocusTone(t.id); } }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {selected && <Check size={14} style={{ color: 'var(--accent-primary)' }} />}
+                        {t.label}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t.description}</div>
+                    </div>
+                    {t.id !== 'none' && (
+                      <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label={`Preview ${t.label}`} onClick={(e) => { e.stopPropagation(); playFocusTone(t.id); }}>
+                        <Play size={12} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
 
       <div style={{ minHeight: 22, fontSize: '0.82rem' }} aria-live="polite">

@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { format } from 'date-fns';
-import { AlarmClockOff, Calendar, Check, ChevronDown, ChevronRight, Edit3, Info, List, ListFilter, LayoutGrid, MoreHorizontal, PanelRightOpen, Plus, Search, X } from 'lucide-react';
+import { AlarmClockOff, Calendar, Check, ChevronDown, ChevronRight, Edit3, Info, List, ListFilter, LayoutGrid, MoreHorizontal, Plus, Search, X } from 'lucide-react';
 import { db, Task } from '../db/schema';
 import { AddTaskModal } from '../components/AddTaskModal';
-import { TaskContextualDrawer } from '../components/TaskContextualDrawer';
 import { DoItemList } from '../dolist/DoItemList';
 import { deleteTaskWithItems, setTaskCompleted, summarizeDoItems, syncTaskStatus } from '../dolist/doService';
 import { ProgressRing } from '../components/ui';
@@ -31,7 +30,6 @@ export const DoListView: React.FC = () => {
   const [modal, setModal] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
-  const [detailsTaskId, setDetailsTaskId] = useState<string | null>(null);
 
   const todayIso = format(new Date(), 'yyyy-MM-dd');
   const byTask = useMemo(() => { const m = new Map<string, typeof items>(); items.forEach((i) => m.set(i.taskId, [...(m.get(i.taskId) ?? []), i])); return m; }, [items]);
@@ -74,7 +72,7 @@ export const DoListView: React.FC = () => {
             others. The description lives in the detail panel, not the list. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', height: 32 }}>
           <button type="button" aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${t.title}`} className="link-action" style={{ padding: 2, flex: 'none' }} onClick={(e) => { e.stopPropagation(); toggleExpand(t.id); }}>{open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>
-          <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? 'Reopen' : 'Complete'} task ${t.title}`} className={`check-square ${done ? 'is-done' : ''}`} style={{ flex: 'none' }} onClick={(e) => { e.stopPropagation(); setTaskCompleted(t.id, !done); }}>{done && <Check size={14} />}</button>
+          <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? 'Reopen' : 'Complete'} task ${t.title}`} className={`check-square ${done ? 'is-done' : ''}`} style={{ flex: 'none', ...(t.status === 'missed' ? { borderColor: 'var(--danger)', color: 'var(--danger)', background: 'var(--danger-bg)' } : {}) }} onClick={(e) => { e.stopPropagation(); setTaskCompleted(t.id, !done); }}>{done ? <Check size={14} /> : t.status === 'missed' ? <X size={14} aria-label="Missed" /> : null}</button>
 
           <strong style={{ fontSize: '0.98rem', fontFamily: 'var(--font-heading)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '0 1 auto', minWidth: 60, maxWidth: '34%' }}>{t.title}</strong>
 
@@ -89,7 +87,6 @@ export const DoListView: React.FC = () => {
           </div>
 
           {pr.total > 0 && <div style={{ width: 84, flex: 'none' }}><div className="progress-bar-track" role="progressbar" aria-valuenow={pr.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${t.title} progress`}><div className="progress-bar-fill" style={{ width: `${pr.pct}%` }} /></div></div>}
-          <button type="button" className="link-action" aria-label={`Open full details for ${t.title}`} title="Open details panel" onClick={(e) => { e.stopPropagation(); setDetailsTaskId(t.id); }} style={{ padding: 2, flex: 'none' }}><PanelRightOpen size={17} /></button>
           <div style={{ position: 'relative', flex: 'none' }}>
             <button type="button" className="link-action" aria-label={`More actions for ${t.title}`} aria-haspopup="menu" aria-expanded={menuFor === t.id} onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === t.id ? null : t.id); }}><MoreHorizontal size={18} /></button>
             {menuFor === t.id && (
@@ -114,33 +111,28 @@ export const DoListView: React.FC = () => {
   );
 
   return (
-    <div className="view-container dolist-page">
-      <div className="view-header" style={{ alignItems: 'center' }}>
-        <div>
-          <h1 className="view-header-title">Tasks</h1>
-          <p className="view-header-subtitle">Break down big goals into actionable steps. Complete subtasks to finish your tasks.</p>
+    <div className="view-container dolist-page" style={{ gap: '0.6rem' }}>
+      <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        <div className="tabbar" role="tablist" aria-label="Task filters" style={{ margin: 0, flex: '1 1 auto' }}>
+          {FILTERS.map(([id, label]) => <button key={id} role="tab" type="button" aria-selected={filter === id} className="tab" onClick={() => setFilter(id)}>{label} <span className="num chip chip-neutral" style={{ padding: '0 .45rem' }}>{count(id)}</span></button>)}
         </div>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 0.8rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', width: 'min(300px, 100%)' }}>
-            <Search size={15} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
-            <input aria-label="Search tasks, subtasks and tags" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tasks, subtasks, tags…" style={{ flex: 1, background: 'none', border: 0, outline: 'none', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 36, padding: '0 0.75rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', width: 'min(260px, 100%)' }}>
+            <Search size={14} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
+            <input aria-label="Search tasks, subtasks and tags" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tasks, subtasks, tags…" style={{ flex: 1, background: 'none', border: 0, outline: 'none', color: 'var(--text-primary)', fontSize: '0.84rem' }} />
           </div>
           <div role="radiogroup" aria-label="Task view" style={{ display: 'inline-flex', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
             {([['list', 'List', <List size={14} key="l" />], ['board', 'Board', <LayoutGrid size={14} key="b" />]] as [View, string, React.ReactNode][]).map(([v, l, ic]) => (
-              <button key={v} type="button" role="radio" aria-checked={view === v} className="btn btn-xs" style={{ borderRadius: 0, background: view === v ? 'var(--accent-primary)' : 'var(--bg-surface)', color: view === v ? 'var(--text-on-accent)' : 'var(--text-primary)', height: 38 }} onClick={() => setView(v)}>{ic}{l}</button>))}
+              <button key={v} type="button" role="radio" aria-checked={view === v} className="btn btn-xs" style={{ borderRadius: 0, background: view === v ? 'var(--accent-primary)' : 'var(--bg-surface)', color: view === v ? 'var(--text-on-accent)' : 'var(--text-primary)', height: 34 }} onClick={() => setView(v)}>{ic}{l}</button>))}
           </div>
           <div style={{ position: 'relative' }}>
-            <button type="button" className="btn btn-secondary btn-icon" aria-label="Sort and filter" aria-haspopup="menu" aria-expanded={sortOpen} onClick={() => setSortOpen(!sortOpen)} style={{ height: 40 }}><ListFilter size={16} /></button>
+            <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label="Sort and filter" aria-haspopup="menu" aria-expanded={sortOpen} onClick={() => setSortOpen(!sortOpen)} style={{ height: 36, width: 36 }}><ListFilter size={15} /></button>
             {sortOpen && <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 40, minWidth: 180, background: 'var(--bg-elevated)', border: '1px solid var(--border-hover)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)', padding: 4 }}>
               {([['due', 'Sort by due date'], ['priority', 'Sort by priority'], ['created', 'Sort by newest']] as [Sort, string][]).map(([s, l]) => <button key={s} role="menuitemradio" aria-checked={sort === s} className="row-hover" onClick={() => { setSort(s); setSortOpen(false); }} style={{ display: 'flex', justifyContent: 'space-between', width: '100%', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>{l}{sort === s && <Check size={14} />}</button>)}
             </div>}
           </div>
-          <button className="btn btn-primary" onClick={() => openEdit(null)}><Plus size={16} /> New Task</button>
+          <button className="btn btn-primary btn-xs" style={{ height: 36, padding: '0 0.9rem' }} onClick={() => openEdit(null)}><Plus size={15} /> New Task</button>
         </div>
-      </div>
-
-      <div className="tabbar" role="tablist" aria-label="Task filters">
-        {FILTERS.map(([id, label]) => <button key={id} role="tab" type="button" aria-selected={filter === id} className="tab" onClick={() => setFilter(id)}>{label} <span className="num chip chip-neutral" style={{ padding: '0 .45rem' }}>{count(id)}</span></button>)}
       </div>
 
       <div className="dolist-body-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(300px, 1fr)', gap: '1rem' }}>
@@ -212,12 +204,6 @@ export const DoListView: React.FC = () => {
       </div>
 
       <AddTaskModal isOpen={modal} onClose={() => setModal(false)} taskToEdit={taskToEdit} />
-      <TaskContextualDrawer
-        task={tasks.find((t) => t.id === detailsTaskId) || null}
-        isOpen={!!detailsTaskId}
-        onClose={() => setDetailsTaskId(null)}
-        onEditTask={(t) => { setDetailsTaskId(null); openEdit(t); }}
-      />
     </div>
   );
 };

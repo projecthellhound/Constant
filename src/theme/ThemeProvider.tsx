@@ -5,7 +5,7 @@ import { applyTheme } from './resolver';
 import { readLocalPreference, saveDbPreference, writeLocalPreference } from './persistence';
 import { THEMES, DEFAULT_PREFERENCE, ThemePreference } from './themes';
 import { isThemeId, normalizePreference } from './validation';
-import { BACKGROUNDS } from './backgrounds';
+import { BACKGROUNDS, BACKGROUND_BY_ID } from './backgrounds';
 
 export type SaveState = 'idle' | 'saved' | 'error';
 interface Ctx {
@@ -55,7 +55,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [preference]);
 
   const setPreference = useCallback(async (patch: Partial<ThemePreference>) => {
-    const next = normalizePreference({ ...latest.current, ...patch });
+    const resolvedPatch: Partial<ThemePreference> = { ...patch };
+    if (patch.backgroundId && !patch.themeId) {
+      const paired = BACKGROUND_BY_ID[patch.backgroundId]?.themeId;
+      if (paired) resolvedPatch.themeId = paired;
+    }
+    const next = normalizePreference({ ...latest.current, ...resolvedPatch });
     latest.current = next;
     setPref(next); // applies immediately, no reload
     try {

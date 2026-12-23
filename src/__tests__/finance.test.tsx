@@ -22,7 +22,7 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe('Finance overview', () => {
-  it('shows summary cards, charts, breakdown, add-transaction panel and accounts', async () => {
+  it('shows summary cards, charts, breakdown (pie, graph, table) and add-transaction panel', async () => {
     render(<FinanceView />);
     expect(await screen.findByText('Total Income')).toBeTruthy();
     expect(screen.getByText('Total Expenses')).toBeTruthy();
@@ -30,8 +30,14 @@ describe('Finance overview', () => {
     expect(screen.getByLabelText('Spending by category')).toBeTruthy();
     expect(screen.getByLabelText('Income vs expenses vs savings')).toBeTruthy();
     expect(screen.getByLabelText('Category breakdown')).toBeTruthy();
+    expect(screen.getByLabelText('Finance trends')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Data Table' }));
+    expect(screen.getByLabelText('Spent and total data table')).toBeTruthy();
+    expect(screen.queryByLabelText('Spent and total pie chart')).toBeNull();
+    expect(screen.queryByLabelText('Spent and total graph')).toBeNull();
     expect(screen.getByLabelText('Add transaction')).toBeTruthy();
-    expect(screen.getByLabelText('Accounts')).toBeTruthy();
+    expect(screen.queryByLabelText('Budget progress')).toBeNull();
+    expect(screen.queryByLabelText('Savings goals')).toBeNull();
     for (const f of ['Amount', 'Account', 'Category', 'Date', 'Time', 'Merchant (optional)', 'Description (optional)', 'Notes (optional)']) expect(screen.getByLabelText(f)).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Month' }).getAttribute('aria-checked')).toBe('true');
   });

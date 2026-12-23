@@ -62,7 +62,13 @@ describe('preference validation and migration', () => {
     expect(normalizePreference({ themeId: '<style>', fontId: 'comic', backgroundId: '../../x' })).toEqual(DEFAULT_PREFERENCE);
   });
   it('keeps valid values', () => {
-    expect(normalizePreference({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'carbon-hex' })).toEqual({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'carbon-hex' });
+    expect(normalizePreference({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'warm-reeds' })).toEqual({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'warm-reeds' });
+  });
+  it('pairs every background with a valid theme', () => {
+    for (const b of BACKGROUNDS) expect(THEMES[b.themeId]).toBeDefined();
+    expect(BACKGROUNDS.find((b) => b.id === 'sage-meadow')?.themeId).toBe('sage-minimal');
+    expect(BACKGROUNDS.find((b) => b.id === 'warm-reeds')?.themeId).toBe('warm-monochrome');
+    expect(BACKGROUNDS.find((b) => b.id === 'azure-wave')?.themeId).toBe('dark-mode');
   });
   it('maps removed themes to Sage Minimal', () => {
     for (const old of ['porcelain-ink', 'rain_forest', 'foggy_mist']) { expect(migrateLegacyThemeId(old)).toBe('sage-minimal'); expect(normalizePreference({ themeId: old }).themeId).toBe('sage-minimal'); }
@@ -73,11 +79,11 @@ describe('preference validation and migration', () => {
 describe('applyTheme', () => {
   beforeEach(() => { document.documentElement.removeAttribute('style'); });
   it('writes tokens, font, background and adaptive values', () => {
-    applyTheme({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'cosmic-nebula' });
+    applyTheme({ themeId: 'dark-mode', fontId: 'serif', backgroundId: 'azure-wave' });
     const r = document.documentElement;
     expect(r.getAttribute('data-theme')).toBe('dark-mode');
     expect(r.getAttribute('data-appearance')).toBe('dark');
-    expect(r.getAttribute('data-bg')).toBe('cosmic-nebula');
+    expect(r.getAttribute('data-bg')).toBe('azure-wave');
     expect(r.style.getPropertyValue('--font-sans')).toContain('Source Serif 4');
     expect(r.style.getPropertyValue('--bg-image')).toContain('url(');
     expect(r.style.getPropertyValue('--bg-scrim')).toContain('linear-gradient');

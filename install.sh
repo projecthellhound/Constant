@@ -54,9 +54,48 @@ main() {
     echo -e "\n${BOLD}[3/6] Installing Node.js & Electron Dependencies...${NC}"
     npm install --no-fund --quiet
 
+    if ! command -v ollama >/dev/null 2>&1; then
+        echo -e "\n${BOLD}[4/6] Installing & Configuring Ollama + Local Models (qwen2.5:3b-instruct & llama3.1)...${NC}"
+        if [ "$(uname -s)" = "Linux" ] && command -v curl >/dev/null 2>&1; then
+            curl -fsSL https://ollama.com/install.sh | sh || echo -e "${YELLOW}[!] Could not install Ollama automatically. Visit https://ollama.com/download${NC}"
+        else
+            echo -e "${YELLOW}[!] Please install Ollama from https://ollama.com/download to use local AI models.${NC}"
+        fi
+    fi
+
     if command -v ollama >/dev/null 2>&1; then
-        echo -e "\n${BOLD}[4/6] Verifying Ollama Local Base Model...${NC}"
-        ollama pull llama3.1 >/dev/null 2>&1 || echo -e "${YELLOW}[i] Could not pull llama3.1 automatically. Ensure Ollama service is running.${NC}"
+        echo -e "\n${BOLD}[4/6] Setting Up, Testing & Verifying Ollama Local Models...${NC}"
+        # Start Ollama daemon if it is not already responding
+        if ! curl -sf http://localhost:11434/api/tags >/dev/null 2>&1; then
+            echo -e "${CYAN}[i] Starting Ollama background service...${NC}"
+            nohup ollama serve >/tmp/constant-ollama.log 2>&1 &
+            for _ in $(seq 1 15); do
+                if curl -sf http://localhost:11434/api/tags >/dev/null 2>&1; then break; fi
+                sleep 1
+            done
+        fi
+
+        for MODEL in "qwen2.5:3b-instruct" "llama3.1"; do
+            echo -e "${CYAN}[i] Pulling local model: ${MODEL}...${NC}"
+            if ollama pull "$MODEL"; then
+                echo -e "${GREEN}[✓] Downloaded ${MODEL}${NC}"
+            else
+                echo -e "${YELLOW}[!] Could not pull ${MODEL}. Ensure Ollama service is running and you have internet access.${NC}"
+            fi
+        done
+
+        echo -e "${CYAN}[i] Verifying installed Ollama models...${NC}"
+        ollama list || true
+        for MODEL in "qwen2.5:3b-instruct" "llama3.1"; do
+            if ollama list 2>/dev/null | grep -q "${MODEL}"; then
+                echo -e "${CYAN}[i] Testing ${MODEL}...${NC}"
+                if echo "Reply with OK" | ollama run "$MODEL" >/dev/null 2>&1; then
+                    echo -e "${GREEN}[✓] Verified ${MODEL} is ready (default local model: qwen2.5:3b-instruct)${NC}"
+                else
+                    echo -e "${YELLOW}[!] ${MODEL} is installed but test inference returned a warning.${NC}"
+                fi
+            fi
+        done
     fi
 
     echo -e "\n${BOLD}[5/6] Building Production Bundle...${NC}"

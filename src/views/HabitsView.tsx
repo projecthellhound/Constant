@@ -138,7 +138,7 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
         <div draggable onDragStart={() => setDragId(h.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (dragId) reorder(dragId, h.id); setDragId(null); }} className="row-hover"
           style={{ display: 'grid', gridTemplateColumns: '18px 24px 28px minmax(0, 1fr) 96px 30px 84px 28px', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 0.4rem', borderTop: '1px solid var(--divider)', opacity: dragId === h.id ? 0.5 : 1, borderRadius: 'var(--radius-sm)' }}>
           <GripVertical size={16} aria-hidden="true" style={{ color: 'var(--text-disabled)', cursor: 'grab' }} />
-          <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? 'Mark incomplete' : 'Mark complete'}: ${h.name}`} disabled={isFuture} className={`check-square ${done ? 'is-done' : ''}`} onClick={() => toggle(h)}>{done && <Check size={14} />}</button>
+          <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? 'Mark incomplete' : 'Mark complete'}: ${h.name}`} disabled={isFuture} className={`check-square ${done ? 'is-done' : ''}`} style={log?.status === 'failed' ? { borderColor: 'var(--danger)', color: 'var(--danger)', background: 'var(--danger-bg)' } : undefined} onClick={() => toggle(h)}>{done ? <Check size={14} /> : log?.status === 'failed' ? <X size={14} aria-label="Missed" /> : null}</button>
           <Icon size={20} aria-hidden="true" style={{ color: 'var(--accent-secondary)' }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -314,20 +314,19 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
   );
 
   return (
-    <div className="view-container">
-      <div className="view-header" style={{ alignItems: 'center' }}>
-        <div>
-          <h1 className="view-header-title">Habits</h1>
-          <p className="view-header-subtitle">Build better habits. A more consistent you.</p>
+    <div className="view-container" style={{ gap: '0.6rem' }}>
+      <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        <div className="tabbar" role="tablist" aria-label="Habit sections" style={{ margin: 0, flex: '1 1 auto' }}>
+          {TABS.map((t) => <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="tab" onClick={() => setTab(t.id)}>{t.icon}{t.label}</button>)}
         </div>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flex: '1 1 auto', justifyContent: 'flex-end' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 0.8rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', width: 'min(320px, 100%)' }}>
-            <Search size={15} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
-            <input aria-label="Search habits" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && query && shown.length === 0) setActiveTab?.('insights'); }} placeholder="Search habits, routines, or ask AI…" style={{ flex: 1, background: 'none', border: 0, outline: 'none', color: 'var(--text-primary)', fontSize: '0.85rem' }} />
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 36, padding: '0 0.75rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', width: 'min(260px, 100%)' }}>
+            <Search size={14} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
+            <input aria-label="Search habits" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && query && shown.length === 0) setActiveTab?.('insights'); }} placeholder="Search habits, routines, or ask AI…" style={{ flex: 1, background: 'none', border: 0, outline: 'none', color: 'var(--text-primary)', fontSize: '0.84rem' }} />
           </div>
-          <button className="btn btn-primary" onClick={() => openEdit(null)}><Plus size={16} /> Add Habit</button>
+          <button className="btn btn-primary btn-xs" style={{ height: 36, padding: '0 0.9rem' }} onClick={() => openEdit(null)}><Plus size={15} /> Add Habit</button>
           <div style={{ position: 'relative' }}>
-            <button className="btn btn-secondary btn-icon" aria-label="More habit actions" aria-haspopup="menu" aria-expanded={pageMenu} onClick={() => setPageMenu(!pageMenu)}><MoreVertical size={16} /></button>
+            <button className="btn btn-secondary btn-icon btn-xs" style={{ height: 36, width: 36 }} aria-label="More habit actions" aria-haspopup="menu" aria-expanded={pageMenu} onClick={() => setPageMenu(!pageMenu)}><MoreVertical size={15} /></button>
             {pageMenu && <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 40, minWidth: 190, background: 'var(--bg-elevated)', border: '1px solid var(--border-hover)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)', padding: 4, display: 'flex', flexDirection: 'column' }}>
               {([['Mark all complete', markAll], ['Ask Smart Insights', () => setActiveTab?.('insights')]] as [string, () => void][]).map(([l, fn]) => <button key={l} role="menuitem" className="row-hover" onClick={() => { fn(); setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>{l}</button>)}
             </div>}
@@ -335,16 +334,12 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
         </div>
       </div>
 
-      <div className="tabbar" role="tablist" aria-label="Habit sections">
-        {TABS.map((t) => <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="tab" onClick={() => setTab(t.id)}>{t.icon}{t.label}</button>)}
-      </div>
-
       {tab === 'overview' && (
         <div className="habits-overview-page">
           <div className="habits-summary-row">{summaryCards}</div>
-          <div className="habits-overview-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '1rem', alignItems: 'start' }}>
+          <div className="habits-overview-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '0.75rem', alignItems: 'start' }}>
             {trackerPanel}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%', overflowY: 'auto', scrollbarWidth: 'thin' }}>{weeklyPanel}{categoriesPanel}{upcomingPanel}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>{weeklyPanel}{categoriesPanel}{upcomingPanel}</div>
           </div>
         </div>
       )}

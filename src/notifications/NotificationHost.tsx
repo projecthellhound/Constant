@@ -3,8 +3,22 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { format } from 'date-fns';
 import { Bell, Check, SkipForward, X, ListChecks, AlarmClockOff, StickyNote } from 'lucide-react';
 import { db } from '../db/schema';
-import { DueNotification, dueHabitReminders, dueMissedHabits, dueMissedTasks, dueNoteReminders, dueTaskSummaries, dueTaskTimeReminders, loadFired, saveFired, sortTimes } from './schedule';
+import {
+  DueNotification,
+  dueDoItemReminders,
+  dueHabitReminders,
+  dueMissedDoItems,
+  dueMissedHabits,
+  dueMissedTasks,
+  dueNoteReminders,
+  dueTaskSummaries,
+  dueTaskTimeReminders,
+  loadFired,
+  saveFired,
+  sortTimes,
+} from './schedule';
 import { sendSystemNotification, syncNativeDailyReminders } from './platform';
+import { playNotificationTone } from '../lib/sound';
 
 interface Toast extends Omit<DueNotification, 'kind'> { id: string; kind: DueNotification['kind'] | 'missed' }
 const TICK_MS = 20_000;
@@ -27,9 +41,11 @@ export const NotificationHost: React.FC = () => {
     const now = new Date();
     const date = format(now, 'yyyy-MM-dd');
     const fired = loadFired(date);
+    const taskDueEnabled = s.settings.taskDueRemindersEnabled !== false;
     const due = [
       ...dueHabitReminders(now, s.habits, s.logs, fired, s.settings.habitRemindersEnabled !== false),
-      ...dueTaskTimeReminders(now, s.tasks, fired, s.settings.taskDueRemindersEnabled !== false),
+      ...dueTaskTimeReminders(now, s.tasks, fired, taskDueEnabled),
+      ...dueDoItemReminders(now, s.steps, s.tasks, fired, taskDueEnabled),
       ...dueTaskSummaries(now, s.settings.taskSummary, s.tasks, s.steps, fired),
       ...dueNoteReminders(now, s.notes, fired),
     ];
@@ -48,23 +64,43 @@ export const NotificationHost: React.FC = () => {
       const nowIso = now.toISOString();
       try {
         await db.habitLogs.put({ id: crypto.randomUUID(), habitId, date, status: 'failed', value: 0, loggedAt: nowIso });
-        missedToasts.push({ id: `missed-habit:${habitId}:${date}`, key: `missed-habit:${habitId}:${date}`, kind: 'missed', habitId, title: `${habit.name} — marked missed`, body: 'No response within 5 minutes of the scheduled time.' });
+        const key = `missed-habit:${habitId}:${date}`;
+        const toast: Toast = { id: key, key, kind: 'missed', habitId, title: `${habit.name} — marked missed`, body: 'No response within 5 minutes of the scheduled time.' };
+        missedToasts.push(toast);
+        void sendSystemNotification(toast.title, toast.body, key);
       } catch { /* ignore — a log may already exist from a concurrent tick */ }
     }
 
-    // Same idea for tasks with a specific due time: no completion/skip within 5 minutes of that
-    // time auto-marks the task missed, same as a habit prompt.
+    // Tasks with a specific due time: no completion/skip within 5 minutes auto-marks the task missed.
     const missedTaskIds = dueMissedTasks(now, s.tasks);
     for (const taskId of missedTaskIds) {
       const t = s.tasks.find((x) => x.id === taskId);
       if (!t) continue;
       try {
         await db.tasks.update(taskId, { status: 'missed', updatedAt: now.toISOString() });
-        missedToasts.push({ id: `missed-task:${taskId}:${date}`, key: `missed-task:${taskId}:${date}`, kind: 'missed', title: `${t.title} — marked missed`, body: 'Not completed or skipped within 5 minutes of its due time.' });
+        const key = `missed-task:${taskId}:${date}`;
+        const toast: Toast = { id: key, key, kind: 'missed', taskId, title: `${t.title} — marked missed`, body: 'Not completed or skipped within 5 minutes of its due time.' };
+        missedToasts.push(toast);
+        void sendSystemNotification(toast.title, toast.body, key);
+      } catch { /* ignore */ }
+    }
+
+    // Scheduled Do-List steps / calendar events: no completion/skip within 5 minutes auto-marks missed.
+    const missedStepIds = dueMissedDoItems(now, s.steps);
+    for (const stepId of missedStepIds) {
+      const step = s.steps.find((x) => x.id === stepId);
+      if (!step) continue;
+      try {
+        await db.doItems.update(stepId, { status: 'missed', updatedAt: now.toISOString() });
+        const key = `missed-step:${stepId}:${date}`;
+        const toast: Toast = { id: key, key, kind: 'missed', doItemId: stepId, taskId: step.taskId, title: `${step.title} — marked missed`, body: 'Scheduled event was not completed within 5 minutes.' };
+        missedToasts.push(toast);
+        void sendSystemNotification(toast.title, toast.body, key);
       } catch { /* ignore */ }
     }
 
     if (!due.length && !missedToasts.length) return;
+    playNotificationTone();
     setToasts((cur) => [...cur, ...due.map((n) => ({ ...n, id: n.key })), ...missedToasts].slice(-4));
   }, []);
 
@@ -105,6 +141,27 @@ export const NotificationHost: React.FC = () => {
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button type="button" className="btn btn-primary btn-xs" style={{ flex: 1 }} onClick={async () => { await logHabit(t.habitId!, 'completed'); dismiss(t.id); }}><Check size={13} /> Done</button>
               <button type="button" className="btn btn-secondary btn-xs" style={{ flex: 1 }} onClick={async () => { await logHabit(t.habitId!, 'skipped'); dismiss(t.id); }}><SkipForward size={13} /> Skip</button>
+            </div>
+          )}
+          {(t.doItemId || (t.taskId && !t.doItemId)) && (
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-xs"
+                style={{ flex: 1 }}
+                onClick={async () => {
+                  const nowIso = new Date().toISOString();
+                  if (t.doItemId) {
+                    await db.doItems.update(t.doItemId, { completed: true, status: 'completed', completedAt: nowIso, updatedAt: nowIso });
+                  } else if (t.taskId) {
+                    await db.tasks.update(t.taskId, { status: 'completed', completedAt: nowIso, updatedAt: nowIso });
+                  }
+                  dismiss(t.id);
+                }}
+              >
+                <Check size={13} /> Mark Done
+              </button>
+              <button type="button" className="btn btn-secondary btn-xs" style={{ flex: 1 }} onClick={() => dismiss(t.id)}>Dismiss</button>
             </div>
           )}
         </div>

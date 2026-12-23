@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTaskSummary, dueHabitReminders, dueMissedHabits, dueMissedTasks, dueNoteReminders, dueTaskSummaries, dueTaskTimeReminders } from '../notifications/schedule';
+import { buildTaskSummary, dueDoItemReminders, dueHabitReminders, dueMissedDoItems, dueMissedHabits, dueMissedTasks, dueNoteReminders, dueTaskSummaries, dueTaskTimeReminders } from '../notifications/schedule';
 import type { NoteItem } from '../db/schema';
 import type { DoItem, Habit, HabitLog, Task } from '../db/schema';
 
@@ -92,6 +92,23 @@ describe('auto-miss tasks with an unanswered due time', () => {
     for (const status of ['completed', 'cancelled', 'deferred', 'missed'] as const) {
       expect(dueMissedTasks(at('09:05'), [task({ dueTime: '09:00', status })])).toHaveLength(0);
     }
+  });
+});
+
+describe('scheduled event / Do-List step reminders and 5-minute auto-miss', () => {
+  const scheduledStep = (o: Partial<DoItem> = {}): DoItem => ({
+    id: 'd1', taskId: 't1', title: 'Team Sync', completed: false,
+    scheduledDate: '2026-11-20', scheduledTime: '10:00', order: 0, createdAt: '', updatedAt: '', ...o,
+  });
+
+  it('reminds once at scheduled time and marks missed after 5 minutes', () => {
+    const due = dueDoItemReminders(at('10:00'), [scheduledStep()], [task()], new Set());
+    expect(due).toHaveLength(1);
+    expect(due[0].doItemId).toBe('d1');
+    expect(dueMissedDoItems(at('10:04'), [scheduledStep()])).toHaveLength(0);
+    expect(dueMissedDoItems(at('10:05'), [scheduledStep()])).toEqual(['d1']);
+    expect(dueMissedDoItems(at('10:05'), [scheduledStep({ completed: true })])).toHaveLength(0);
+    expect(dueMissedDoItems(at('10:05'), [scheduledStep({ status: 'missed' })])).toHaveLength(0);
   });
 });
 

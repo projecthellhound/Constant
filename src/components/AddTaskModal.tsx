@@ -27,8 +27,6 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, tas
   // Do-List steps drafted inside the Creation/Edit panel (saved with the task)
   const [draftSubtasks, setDraftSubtasks] = useState<DoItem[]>([]);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
-  const [newStepDate, setNewStepDate] = useState('');
-  const [newStepTime, setNewStepTime] = useState('');
   const [submitBtnState, setSubmitBtnState] = useState<'idle' | 'creating' | 'created'>('idle');
 
   const daysOfWeek = [
@@ -95,16 +93,12 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, tas
         title: newSubtaskTitle.trim(),
         completed: false,
         completedAt: null,
-        scheduledDate: newStepDate || undefined,
-        scheduledTime: newStepDate ? newStepTime || undefined : undefined,
         order: prev.length,
         createdAt: now,
         updatedAt: now,
       },
     ]);
     setNewSubtaskTitle('');
-    setNewStepDate('');
-    setNewStepTime('');
   };
 
   const handleToggleDraftSubtask = (id: string) => {
@@ -322,11 +316,11 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, tas
               ))}
             </div>
 
-            <div className="task-step-add">
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <input
                 type="text"
                 className="form-input"
-                style={{ gridColumn: '1 / -1', fontSize: '0.85rem' }}
+                style={{ flex: 1, fontSize: '0.85rem' }}
                 placeholder="Add a step…"
                 value={newSubtaskTitle}
                 onChange={(e) => setNewSubtaskTitle(e.target.value)}
@@ -337,9 +331,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, tas
                   }
                 }}
               />
-              <input type="date" aria-label="Step date (optional)" className="form-input" style={{ fontSize: '0.8rem', minWidth: 0 }} value={newStepDate} onChange={(e) => setNewStepDate(e.target.value)} />
-              <input type="time" aria-label="Step time (optional)" className="form-input" style={{ fontSize: '0.8rem', minWidth: 0 }} disabled={!newStepDate} value={newStepTime} onChange={(e) => setNewStepTime(e.target.value)} />
-              <button type="button" className="btn btn-secondary btn-xs" onClick={handleAddSubtask} style={{ height: 40, justifyContent: 'center' }}>
+              <button type="button" className="btn btn-secondary btn-xs" onClick={handleAddSubtask} style={{ height: 40, justifyContent: 'center', flex: 'none' }}>
                 <Plus size={14} /> Add Step
               </button>
             </div>
