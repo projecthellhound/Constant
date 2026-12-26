@@ -71,7 +71,7 @@ export const TransactionForm: React.FC<Props> = ({ accounts, transaction, onDone
   const TYPES: [TxType, string][] = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']];
   const min0: React.CSSProperties = { minWidth: 0 };
   return (
-    <form onSubmit={submit} aria-label="Transaction form" style={{ display: 'flex', flexDirection: 'column', gap: '0.48rem', width: '100%', boxSizing: 'border-box' }}>
+    <form onSubmit={submit} aria-label="Transaction form" style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', width: '100%', boxSizing: 'border-box', flex: 1 }}>
       <div role="radiogroup" aria-label="Transaction type" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
         {TYPES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={type === v} className="btn btn-xs" style={{ borderRadius: 0, height: 34, background: type === v ? 'var(--accent-primary)' : 'var(--bg-surface)', color: type === v ? 'var(--text-on-accent)' : 'var(--text-primary)' }} onClick={() => setType(v)}>{l}</button>)}
       </div>
@@ -94,7 +94,7 @@ export const TransactionForm: React.FC<Props> = ({ accounts, transaction, onDone
         <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-merchant">Merchant (optional)</label><input id="tx-merchant" className="form-input" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} placeholder="e.g. Zomato, Amazon" value={merchant} onChange={(e) => setMerchant(e.target.value)} /></div>
         <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-desc">Description (optional)</label><input id="tx-desc" className="form-input" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} placeholder="e.g. Lunch with friends" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
       </div>
-      <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-notes">Notes (optional)</label><textarea id="tx-notes" className="form-textarea" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }} rows={2} placeholder="Add a note…" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+      <div className="form-group" style={{ ...min0, flex: 1, display: 'flex', flexDirection: 'column' }}><label className="form-label" htmlFor="tx-notes">Notes (optional)</label><textarea id="tx-notes" className="form-textarea" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', flex: 1, minHeight: 68, resize: 'none' }} rows={3} placeholder="Add a note…" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       <div className="form-group" style={min0}><label className="form-label" htmlFor="tx-tag">Tags</label>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {tags.map((t) => <span key={t} className="chip chip-neutral">#{t}<button type="button" className="link-action" style={{ padding: 0 }} aria-label={`Remove tag ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))}><X size={11} /></button></span>)}
@@ -102,7 +102,7 @@ export const TransactionForm: React.FC<Props> = ({ accounts, transaction, onDone
           <button type="button" className="btn btn-secondary btn-xs" aria-label="Add tag" onClick={addTag}><Plus size={12} /></button>
         </div></div>
       {error && <p role="alert" className="chip chip-danger" style={{ alignSelf: 'flex-start' }}>{error}</p>}
-      <div style={{ display: 'flex', gap: 8, marginTop: '0.25rem' }}>
+      <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: '0.25rem' }}>
         {onCancel && <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={onCancel}>Cancel</button>}
         <button type="submit" className="btn btn-primary" style={{ flex: 2, minHeight: 40 }}>{transaction ? 'Update Transaction' : 'Save Transaction'}</button>
       </div>

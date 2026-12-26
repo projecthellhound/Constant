@@ -98,14 +98,6 @@ export const NotepadView: React.FC = () => {
 
   return (
     <div className="view-container np-page">
-      <div className="view-header" style={{ marginBottom: 0 }}>
-        <div>
-          <div className="subtitle" style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em' }}>WORKSPACE</div>
-          <h1 className="view-header-title">Notepad</h1>
-          <p className="view-header-subtitle">Capture ideas, organise knowledge, and turn thoughts into action.</p>
-        </div>
-      </div>
-
       <div className="np-topbar">
         <label className="np-search">
           <Search size={18} />

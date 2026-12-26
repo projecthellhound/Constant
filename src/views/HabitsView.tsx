@@ -175,12 +175,12 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
 
   // ---------- Panels ----------
   const summaryCards = (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
-      <div className="liquid-panel" style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}><ProgressRing pct={todayPct} size={60} /><div><strong>Today's Completion</strong><div className="subtitle num" style={{ fontSize: '0.8rem' }}>{doneToday} of {visible.length} habits</div></div></div>
-      <div className="liquid-panel"><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Flame size={22} style={{ color: 'var(--warning)' }} /><span className="num" style={{ fontSize: '1.4rem', fontWeight: 700 }}>{bestStreak} days</span></div><div style={{ fontWeight: 600 }}>Current Streak</div><div className="subtitle" style={{ fontSize: '0.78rem' }}>Best active habit streak</div></div>
-      <div className="liquid-panel"><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><BarChart2 size={22} style={{ color: 'var(--success)' }} /><span className="num" style={{ fontSize: '1.4rem', fontWeight: 700 }}>{weekAvg}%</span></div><div style={{ fontWeight: 600 }}>Weekly Average</div><Delta value={weekAvg - prevAvg} suffix="%" text="vs last week" /></div>
-      <div className="liquid-panel"><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Star size={22} style={{ color: 'var(--info)' }} /><span className="num" style={{ fontSize: '1.4rem', fontWeight: 700 }}>{active.length}</span></div><div style={{ fontWeight: 600 }}>Active Habits</div><div className="subtitle" style={{ fontSize: '0.78rem' }}>{habits.length - active.length} on pause</div></div>
-      <div className="liquid-panel"><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Target size={22} style={{ color: 'var(--danger)' }} /><span className="num" style={{ fontSize: '1.4rem', fontWeight: 700 }}>{goalHabits.length}</span></div><div style={{ fontWeight: 600 }}>Goal Habits</div><div className="subtitle" style={{ fontSize: '0.78rem' }}>{onTrack} on track</div></div>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.65rem' }}>
+      <div className="liquid-panel" style={{ display: 'flex', gap: '0.7rem', alignItems: 'center', padding: '0.65rem 0.85rem' }}><ProgressRing pct={todayPct} size={52} /><div><strong>Today's Completion</strong><div className="subtitle num" style={{ fontSize: '0.78rem' }}>{doneToday} of {visible.length} habits</div></div></div>
+      <div className="liquid-panel" style={{ padding: '0.65rem 0.85rem' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Flame size={20} style={{ color: 'var(--warning)' }} /><span className="num" style={{ fontSize: '1.25rem', fontWeight: 700 }}>{bestStreak} days</span></div><div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Current Streak</div><div className="subtitle" style={{ fontSize: '0.75rem' }}>Best active habit streak</div></div>
+      <div className="liquid-panel" style={{ padding: '0.65rem 0.85rem' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><BarChart2 size={20} style={{ color: 'var(--success)' }} /><span className="num" style={{ fontSize: '1.25rem', fontWeight: 700 }}>{weekAvg}%</span></div><div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Weekly Average</div><Delta value={weekAvg - prevAvg} suffix="%" text="vs last week" /></div>
+      <div className="liquid-panel" style={{ padding: '0.65rem 0.85rem' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Star size={20} style={{ color: 'var(--info)' }} /><span className="num" style={{ fontSize: '1.25rem', fontWeight: 700 }}>{active.length}</span></div><div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Active Habits</div><div className="subtitle" style={{ fontSize: '0.75rem' }}>{habits.length - active.length} on pause</div></div>
+      <div className="liquid-panel" style={{ padding: '0.65rem 0.85rem' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Target size={20} style={{ color: 'var(--danger)' }} /><span className="num" style={{ fontSize: '1.25rem', fontWeight: 700 }}>{goalHabits.length}</span></div><div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Goal Habits</div><div className="subtitle" style={{ fontSize: '0.75rem' }}>{onTrack} on track</div></div>
     </div>
   );
 
@@ -230,25 +230,36 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
   );
 
   const categoriesPanel = (
-    <section className="liquid-panel" aria-label="Habit categories">
+    <section className="liquid-panel" aria-label="Habit categories" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem', padding: '0.8rem 0.95rem' }}>
       <PanelHeader title="Habit Categories" />
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <div style={{ position: 'relative', width: 130, height: 130, flex: 'none' }}>
-          <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={catCounts.map(([name, value]) => ({ name, value }))} dataKey="value" innerRadius={42} outerRadius={62} stroke="var(--bg-surface)" strokeWidth={2} isAnimationActive={false}>{catCounts.map(([n], i) => <Cell key={n} fill={CHART_VARS[i % CHART_VARS.length]} />)}</Pie></PieChart></ResponsiveContainer>
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}><strong className="num" style={{ fontSize: '1.4rem' }}>{active.length}</strong><span className="subtitle" style={{ fontSize: '0.7rem' }}>Habits</span></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+        <div style={{ position: 'relative', width: 112, height: 112, flex: 'none' }}>
+          <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={catCounts.map(([name, value]) => ({ name, value }))} dataKey="value" innerRadius={36} outerRadius={52} stroke="var(--bg-surface)" strokeWidth={2} isAnimationActive={false}>{catCounts.map(([n], i) => <Cell key={n} fill={CHART_VARS[i % CHART_VARS.length]} />)}</Pie></PieChart></ResponsiveContainer>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}><strong className="num" style={{ fontSize: '1.25rem', lineHeight: 1 }}>{active.length}</strong><span className="subtitle" style={{ fontSize: '0.65rem' }}>Habits</span></div>
         </div>
-        <ul style={{ listStyle: 'none', flex: 1, fontSize: '0.82rem' }}>
-          {catCounts.map(([n, c], i) => <li key={n} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 2, background: CHART_VARS[i % CHART_VARS.length] }} /><span style={{ flex: 1 }}>{n}</span><span className="num">{c} ({Math.round((c / active.length) * 100)}%)</span></li>)}
+        <ul style={{ listStyle: 'none', flex: 1, fontSize: '0.78rem', margin: 0, padding: 0 }}>
+          {catCounts.map(([n, c], i) => <li key={n} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '2px 0' }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 2, background: CHART_VARS[i % CHART_VARS.length], flex: 'none' }} /><span style={{ flex: 1 }}>{n}</span><span className="num">{c} ({active.length ? Math.round((c / active.length) * 100) : 0}%)</span></li>)}
         </ul>
       </div>
-    </section>
-  );
-
-  const upcomingPanel = (
-    <section className="liquid-panel" aria-label="Upcoming habits">
-      <PanelHeader title="Upcoming Habits" action={{ label: 'View Calendar', onClick: () => setTab('calendar') }} />
-      {upcoming.length === 0 ? <p className="subtitle" style={{ fontSize: '0.85rem' }}>No more timed habits today.</p> : (
-        <ul style={{ listStyle: 'none' }}>{upcoming.map((h) => { const Icon = habitIcon(h); return <li key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0.45rem 0' }}><Icon size={18} aria-hidden="true" style={{ color: 'var(--accent-secondary)' }} /><span style={{ flex: 1, fontWeight: 500 }}>{h.name}</span><span className="num subtitle">{formatHabitTime(h)}</span><Clock size={14} aria-hidden="true" style={{ color: 'var(--text-muted)' }} /></li>; })}</ul>
+      {catCounts.length > 0 && (
+        <div style={{ borderTop: '1px solid var(--divider)', paddingTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', overflowY: 'auto', scrollbarWidth: 'none' }}>
+          {catCounts.map(([n, c], i) => {
+            const catHabits = active.filter((h) => normalizeHabitCategory(h.category) === n);
+            const catDone = catHabits.filter((h) => doneOn(h, dateStr)).length;
+            const catPct = c ? Math.round((catDone / c) * 100) : 0;
+            return (
+              <div key={n} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem' }}>
+                  <span style={{ fontWeight: 600 }}>{n}</span>
+                  <span className="num subtitle">{catDone}/{c} done · {catPct}%</span>
+                </div>
+                <div className="progress-bar-track" style={{ height: 5 }}>
+                  <div style={{ width: `${catPct}%`, height: '100%', borderRadius: 999, background: CHART_VARS[i % CHART_VARS.length] }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
     </section>
   );
@@ -314,7 +325,7 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
   );
 
   return (
-    <div className="view-container" style={{ gap: '0.6rem' }}>
+    <div className={`view-container ${tab === 'overview' ? 'habits-page' : ''}`} style={{ gap: '0.6rem' }}>
       <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <div className="tabbar" role="tablist" aria-label="Habit sections" style={{ margin: 0, flex: '1 1 auto' }}>
           {TABS.map((t) => <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className="tab" onClick={() => setTab(t.id)}>{t.icon}{t.label}</button>)}
@@ -337,9 +348,9 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
       {tab === 'overview' && (
         <div className="habits-overview-page">
           <div className="habits-summary-row">{summaryCards}</div>
-          <div className="habits-overview-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '0.75rem', alignItems: 'start' }}>
+          <div className="habits-overview-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '0.75rem', alignItems: 'stretch' }}>
             {trackerPanel}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>{weeklyPanel}{categoriesPanel}{upcomingPanel}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minHeight: 0 }}>{weeklyPanel}{categoriesPanel}</div>
           </div>
         </div>
       )}

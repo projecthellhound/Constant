@@ -142,7 +142,7 @@ describe('changed views render without runtime errors', () => {
     for (const c of [/Today's Completion/, /Current Streak/, /Weekly Average/, /Active Habits/, /Goal Habits/]) expect(screen.getAllByText(c).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Weekly consistency')).toBeTruthy();
     expect(screen.getByLabelText('Habit categories')).toBeTruthy();
-    expect(screen.getByLabelText('Upcoming habits')).toBeTruthy();
+    expect(screen.queryByLabelText('Upcoming habits')).toBeNull();
   });
 
   it('Habits: checking a habit stores a timestamped log, unchecking removes it', async () => {

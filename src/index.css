@@ -203,28 +203,28 @@ body.drawer-open #app-main-content { visibility: hidden; opacity: 0; pointer-eve
 .md-content input[type="checkbox"] { margin-right: 0.45em; accent-color: var(--accent-primary); }
 
 /* ───────────────────────── Notepad ───────────────────────── */
-.np-page { display: flex; flex-direction: column; gap: 1.1rem; }
-.np-topbar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.np-search { flex: 1 1 320px; max-width: 520px; display: flex; align-items: center; gap: .65rem; padding: 0 1rem; height: 50px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 14px; color: var(--text-muted); }
+.np-page { display: flex; flex-direction: column; gap: 0.65rem; height: calc(100vh - var(--header-height)); overflow: hidden; }
+.np-topbar { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; flex: none; }
+.np-search { flex: 1 1 240px; max-width: 440px; display: flex; align-items: center; gap: .55rem; padding: 0 .85rem; height: 40px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; color: var(--text-muted); }
 .np-search:focus-within { border-color: var(--accent-secondary); box-shadow: 0 0 0 3px var(--accent-glow); }
-.np-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text-primary); font-size: .95rem; }
-.np-search kbd { font: inherit; font-size: .72rem; padding: .15rem .5rem; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-muted); background: var(--surface-sunken); white-space: nowrap; }
-.np-filters { display: flex; gap: .4rem; flex-wrap: wrap; }
-.np-filters button { display: inline-flex; align-items: center; gap: .45rem; height: 50px; padding: 0 1.05rem; border-radius: 14px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-secondary); font-weight: 600; font-size: .9rem; cursor: pointer; }
+.np-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text-primary); font-size: .88rem; }
+.np-search kbd { font: inherit; font-size: .7rem; padding: .12rem .45rem; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-muted); background: var(--surface-sunken); white-space: nowrap; }
+.np-filters { display: flex; gap: .35rem; flex-wrap: wrap; }
+.np-filters button { display: inline-flex; align-items: center; gap: .4rem; height: 40px; padding: 0 .85rem; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-secondary); font-weight: 600; font-size: .84rem; cursor: pointer; }
 .np-filters button:hover { color: var(--text-primary); }
 .np-filters button.is-on { background: var(--accent-soft); border-color: var(--accent-primary); color: var(--text-on-accent); }
-.np-new { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 50px; padding: 0 1.5rem; border: 0; border-radius: 14px; background: var(--accent-primary); color: var(--text-on-accent); font-weight: 700; font-size: .95rem; cursor: pointer; box-shadow: none; }
+.np-new { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; height: 40px; padding: 0 1.15rem; border: 0; border-radius: 12px; background: var(--accent-primary); color: var(--text-on-accent); font-weight: 700; font-size: .88rem; cursor: pointer; box-shadow: none; }
 .np-new:hover { background: var(--accent-hover); }
 
-.np-layout { display: grid; grid-template-columns: minmax(280px, 26%) minmax(0, 1fr) 300px; gap: 1.1rem; align-items: stretch; min-height: 0; }
-.np-list-card, .np-editor { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 18px;  }
-.np-list-card { display: flex; flex-direction: column; padding: 1.25rem; height: calc(100vh - 290px); min-height: 460px; }
-.np-list-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .9rem; padding: 0 .25rem; }
-.np-list-head h2 { margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--text-primary); }
-.np-list-head span { margin-left: auto; font-size: .85rem; color: var(--text-muted); }
+.np-layout { display: grid; grid-template-columns: minmax(240px, 24%) minmax(0, 1fr) 290px; gap: 0.75rem; align-items: stretch; flex: 1; min-height: 0; }
+.np-list-card, .np-editor { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; }
+.np-list-card { display: flex; flex-direction: column; padding: 0.9rem; height: 100%; min-height: 0; }
+.np-list-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .65rem; padding: 0 .2rem; }
+.np-list-head h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary); }
+.np-list-head span { margin-left: auto; font-size: .8rem; color: var(--text-muted); }
 .np-list-head button { background: none; border: 0; color: var(--text-muted); cursor: pointer; display: flex; padding: 4px; border-radius: 8px; }
 .np-list-head button:hover { color: var(--text-primary); background: var(--surface-hover); }
-.np-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .65rem; padding-right: .2rem; }
+.np-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; padding-right: .2rem; scrollbar-width: thin; }
 .np-item { display: flex; align-items: center; gap: .9rem; padding: .9rem 1rem; border-radius: 14px; border: 1px solid var(--border-color); background: var(--bg-surface); cursor: pointer; outline: none; }
 .np-item:hover { border-color: var(--border-hover); }
 .np-item:focus-visible { box-shadow: 0 0 0 2px var(--accent-secondary); }
@@ -242,7 +242,7 @@ body.drawer-open #app-main-content { visibility: hidden; opacity: 0; pointer-eve
 .np-empty p { margin: 0; font-size: .875rem; max-width: 280px; }
 .np-empty .np-new { margin: .5rem 0 0; height: 42px; }
 
-.np-editor { display: flex; flex-direction: column; padding: 1.4rem 1.5rem 1rem; height: calc(100vh - 290px); min-height: 460px; min-width: 0; }
+.np-editor { display: flex; flex-direction: column; padding: 1rem 1.2rem 0.75rem; height: 100%; min-height: 0; min-width: 0; }
 .np-editor-empty { align-items: center; justify-content: center; color: var(--text-muted); gap: .6rem; }
 .np-editor.is-fullscreen { position: fixed; inset: 1rem; z-index: 950; height: auto; background: var(--bg-surface); box-shadow: var(--shadow-elevated); }
 .np-editor-head { display: flex; align-items: center; gap: 1rem; }
@@ -319,7 +319,7 @@ body.drawer-open #app-main-content { visibility: hidden; opacity: 0; pointer-eve
   .np-new { margin-left: 0; }
 }
 
-.np-inspector { height: calc(100vh - 290px); min-height: 460px; }
+.np-inspector { height: 100%; min-height: 0; min-width: 0; overflow: hidden; }
 .np-editor.is-locked .np-toolbar, .np-editor.is-locked .np-tools { opacity: .5; pointer-events: none; }
 @media (max-width: 1280px) { .np-layout { grid-template-columns: minmax(260px, 34%) minmax(0, 1fr); } .np-inspector { grid-column: 1 / -1; height: auto; } }
 
@@ -453,15 +453,18 @@ body.drawer-open #app-main-content { visibility: hidden; opacity: 0; pointer-eve
 
 /* ===== Habits overview: the day's row list is the only thing that scrolls — its card header
    (date, day-nav, Mark All Complete) and the rest of the page stay fixed in place. ===== */
-.habits-overview-page { display: flex; flex-direction: column; gap: 0.75rem; }
+.habits-page { height: calc(100vh - var(--header-height)); overflow: hidden; display: flex; flex-direction: column; gap: 0.6rem; }
+.habits-overview-page { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 0.65rem; }
 .habits-overview-page > .habits-summary-row { flex: none; }
-.habits-overview-grid { min-height: 0; }
-.habits-overview-grid > section[aria-label="Daily habit tracker"] { display: flex; flex-direction: column; }
-.habit-tracker-list { padding-right: 2px; }
+.habits-overview-grid { flex: 1; min-height: 0; }
+.habits-overview-grid > section[aria-label="Daily habit tracker"] { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.habit-tracker-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; padding-right: 2px; }
+.habit-tracker-list::-webkit-scrollbar { display: none; }
 
 /* ===== Finance overview: compact, viewport-fit. Only "Recent Transactions" (main column) and
    "Accounts" (side column) are content-listing areas that scroll on their own — everything else
    (KPIs, charts, category/budget/savings summaries, the Add Transaction form) is sized to fit. ===== */
+.finance-page { height: calc(100vh - var(--header-height)); overflow: hidden; display: flex; flex-direction: column; }
 .finance-page { height: calc(100vh - var(--header-height)); overflow: hidden; display: flex; flex-direction: column; }
 .finance-page .view-header, .finance-page .fin-tabs { flex: none; }
 .fin-overview-row { flex: 1; min-height: 0; }
@@ -474,7 +477,7 @@ body.drawer-open #app-main-content { visibility: hidden; opacity: 0; pointer-eve
 .fin-accounts-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .fin-accounts-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 @media (max-width: 1100px) { .finance-page { height: auto; overflow: visible; } .fin-overview-main, .fin-overview-aside { height: auto; } .fin-tx-scroll, .fin-accounts-scroll { max-height: 50vh; } }
-@media (max-width: 1000px) { .habits-overview-page { height: auto; overflow: visible; } .habit-tracker-list { max-height: 60vh; } }
+@media (max-width: 1000px) { .habits-page, .habits-overview-page { height: auto; overflow: visible; } .habit-tracker-list { max-height: 60vh; } }
 
 .dynamic-sidebar nav { gap: 1.5rem; }
 .dynamic-sidebar nav > div { display: flex; flex-direction: column; gap: 0.3rem; }

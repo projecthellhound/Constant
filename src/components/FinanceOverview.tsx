@@ -104,45 +104,68 @@ export const FinanceOverview: React.FC<Props> = ({ accounts, transactions }) => 
           <div className="liquid-panel" style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', padding: '0.5rem 0.75rem' }}><ProgressRing pct={Math.max(0, rate)} size={42} /><div><div className="subtitle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>Savings Rate</div><div className="num" style={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.15 }}>{rate}%</div><span className="num subtitle" style={{ fontSize: '0.68rem' }}>{rate - pRate >= 0 ? '+' : '−'}{Math.abs(Math.round((rate - pRate) * 10) / 10)} pts vs last {period}</span></div></div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.45rem', flex: 'none' }}>
-          <section className="liquid-panel" aria-label="Spending by category" style={{ padding: '0.6rem 0.8rem' }}>
-            <h3 className="panel-title" style={{ fontSize: '0.88rem', marginBottom: 1 }}>Spending by Category</h3>
-            <p className="subtitle" style={{ fontSize: '0.68rem', marginBottom: 6 }}>Category breakdown for spent &amp; total</p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 102 }}>
-              <div style={{ position: 'relative', width: 104, height: 104, flex: 'none' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.5rem', flex: '1 1 0', minHeight: 0 }}>
+          <section className="liquid-panel" aria-label="Spending by category" style={{ padding: '0.7rem 0.85rem', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4, flex: 'none' }}>
+              <div>
+                <h3 className="panel-title" style={{ fontSize: '0.9rem', margin: 0 }}>Spending by Category</h3>
+                <p className="subtitle" style={{ fontSize: '0.68rem', margin: 0 }}>Category share, transaction count &amp; total spent</p>
+              </div>
+              <span className="chip chip-neutral num" style={{ fontSize: '0.68rem', padding: '1px 7px' }}>{catChartData.length} {catChartData.length === 1 ? 'category' : 'categories'} · {expenses.length} txns</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minHeight: 0 }}>
+              <div style={{ position: 'relative', width: 184, height: 184, flex: 'none' }}>
                 <ResponsiveContainer>
                   <PieChart>
-                    <Pie data={total ? catChartData : [{ name: 'none', spent: 1, color: 'var(--progress-track)' }]} dataKey="spent" innerRadius={32} outerRadius={48} stroke="var(--bg-surface)" strokeWidth={2} isAnimationActive={false}>
+                    <Pie data={total ? catChartData : [{ name: 'none', spent: 1, color: 'var(--progress-track)' }]} dataKey="spent" innerRadius={56} outerRadius={86} paddingAngle={total ? 2 : 0} stroke="var(--bg-surface)" strokeWidth={2} isAnimationActive={false}>
                       {(total ? catChartData : [{ name: 'none', spent: 1, color: 'var(--progress-track)' }]).map((c) => <Cell key={c.name} fill={c.color} />)}
                     </Pie>
                     {total > 0 && <Tooltip {...tip} formatter={(v) => money(Number(v), cur)} />}
                   </PieChart>
                 </ResponsiveContainer>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                  <strong className="num" style={{ fontSize: '0.74rem' }}>{money(total, cur)}</strong>
-                  <span className="subtitle" style={{ fontSize: '0.58rem' }}>Total</span>
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', textAlign: 'center', padding: '0 8px' }}>
+                  <strong className="num" style={{ fontSize: '0.96rem', lineHeight: 1.1 }}>{money(total, cur)}</strong>
+                  <span className="subtitle" style={{ fontSize: '0.64rem', marginTop: 2 }}>Total Spent</span>
+                  {expenses.length > 0 && <span className="num subtitle" style={{ fontSize: '0.6rem', opacity: 0.85 }}>{expenses.length} txns</span>}
                 </div>
               </div>
-              <ul style={{ listStyle: 'none', flex: 1, fontSize: '0.75rem', margin: 0, padding: 0, minWidth: 0 }}>
-                {catChartData.slice(0, 5).map((c) => (
-                  <li key={c.name} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '1.5px 0' }}>
-                    <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: c.color, flex: 'none' }} />
-                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
-                    <span className="num subtitle">{c.pct}%</span>
-                    <span className="num" style={{ fontWeight: 600 }}>{money(c.spent, cur)}</span>
-                  </li>
-                ))}
-                {!catChartData.length && <li className="subtitle">No spending in this period.</li>}
-              </ul>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', minHeight: 0 }}>
+                <ul style={{ listStyle: 'none', flex: 1, fontSize: '0.76rem', margin: 0, padding: 0, minWidth: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>
+                  {catChartData.slice(0, 7).map((c) => (
+                    <li key={c.name} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '3px 0', borderBottom: '1px solid var(--divider)' }}>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 2, background: c.color, flex: 'none' }} />
+                        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>{c.name}</span>
+                        <span className="num subtitle" style={{ fontSize: '0.68rem' }}>{c.count}×</span>
+                        <span className="num subtitle" style={{ minWidth: 30, textAlign: 'right' }}>{c.pct}%</span>
+                        <span className="num" style={{ fontWeight: 700, minWidth: 64, textAlign: 'right' }}>{money(c.spent, cur)}</span>
+                      </div>
+                      <div className="progress-bar-track" style={{ height: 3 }}>
+                        <div style={{ width: `${c.pct}%`, height: '100%', borderRadius: 999, background: c.color }} />
+                      </div>
+                    </li>
+                  ))}
+                  {!catChartData.length && <li className="subtitle">No spending in this period.</li>}
+                </ul>
+                {catChartData.length > 0 && (
+                  <div className="num subtitle" style={{ fontSize: '0.68rem', paddingTop: 4, display: 'flex', justifyContent: 'space-between', gap: 8, flex: 'none' }}>
+                    <span>Top: <strong style={{ color: 'var(--text-primary)' }}>{catChartData[0].name}</strong> ({catChartData[0].pct}%)</span>
+                    <span>Avg/txn: <strong style={{ color: 'var(--text-primary)' }}>{money(total / Math.max(1, expenses.length), cur)}</strong></span>
+                  </div>
+                )}
+              </div>
             </div>
           </section>
-          <section className="liquid-panel" aria-label="Income vs expenses vs savings" style={{ padding: '0.6rem 0.8rem' }}><h3 className="panel-title" style={{ fontSize: '0.88rem', marginBottom: 1 }}>Income vs Expenses vs Savings</h3><p className="subtitle" style={{ fontSize: '0.68rem', marginBottom: 4 }}>Financial trend over time (savings is cumulative)</p>
-            <div style={{ height: 102 }}><ResponsiveContainer><LineChart data={buckets} margin={{ left: -10, right: 8 }}><CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} /><XAxis dataKey="label" tick={AXIS} interval="preserveStartEnd" minTickGap={16} /><YAxis tick={AXIS} /><Tooltip {...tip} formatter={(v) => money(Number(v), cur)} /><Legend wrapperStyle={{ fontSize: 10 }} />
-              <Line dataKey="Income" stroke="var(--chart-3)" strokeWidth={2} dot={false} isAnimationActive={false} /><Line dataKey="Expenses" stroke="var(--chart-4)" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} /><Line dataKey="Savings" stroke="var(--chart-1)" strokeWidth={2} dot={false} isAnimationActive={false} /></LineChart></ResponsiveContainer></div></section>
+          <section className="liquid-panel" aria-label="Income vs expenses vs savings" style={{ padding: '0.7rem 0.85rem', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <h3 className="panel-title" style={{ fontSize: '0.9rem', marginBottom: 1, flex: 'none' }}>Income vs Expenses vs Savings</h3>
+            <p className="subtitle" style={{ fontSize: '0.68rem', marginBottom: 4, flex: 'none' }}>Financial trend over time (savings is cumulative)</p>
+            <div style={{ flex: 1, minHeight: 135 }}><ResponsiveContainer><LineChart data={buckets} margin={{ left: -10, right: 8 }}><CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} /><XAxis dataKey="label" tick={AXIS} interval="preserveStartEnd" minTickGap={16} /><YAxis tick={AXIS} /><Tooltip {...tip} formatter={(v) => money(Number(v), cur)} /><Legend wrapperStyle={{ fontSize: 10 }} />
+              <Line dataKey="Income" stroke="var(--chart-3)" strokeWidth={2} dot={false} isAnimationActive={false} /><Line dataKey="Expenses" stroke="var(--chart-4)" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} /><Line dataKey="Savings" stroke="var(--chart-1)" strokeWidth={2} dot={false} isAnimationActive={false} /></LineChart></ResponsiveContainer></div>
+          </section>
         </div>
 
         {/* Full-width Analytical Finance Trends + Category Data Table */}
-        <section className="liquid-panel" aria-label="Category breakdown" style={{ padding: '0.7rem 0.85rem', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <section className="liquid-panel" aria-label="Category breakdown" style={{ padding: '0.65rem 0.85rem', flex: '1.35 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, flex: 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <TrendingUp size={17} style={{ color: 'var(--accent-primary)' }} />
@@ -162,7 +185,7 @@ export const FinanceOverview: React.FC<Props> = ({ accounts, transactions }) => 
               <div style={{ background: 'var(--surface-sunken)', padding: '0.65rem 0.8rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <h5 style={{ fontSize: '0.84rem', fontWeight: 700, margin: 0 }}>Cashflow by period</h5>
                 <p className="subtitle" style={{ fontSize: '0.68rem', margin: '0.1rem 0 0.4rem' }}>Income vs expenses per {period === 'year' ? 'month' : 'day'}</p>
-                <div style={{ width: '100%', flex: 1, minHeight: 165 }}>
+                <div style={{ width: '100%', flex: 1, minHeight: 120 }}>
                   <ResponsiveContainer>
                     <BarChart data={buckets} margin={{ top: 4, right: 8, left: -12, bottom: 0 }}>
                       <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
@@ -189,7 +212,7 @@ export const FinanceOverview: React.FC<Props> = ({ accounts, transactions }) => 
               <div style={{ background: 'var(--surface-sunken)', padding: '0.65rem 0.8rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <h5 style={{ fontSize: '0.84rem', fontWeight: 700, margin: 0 }}>Spending &amp; savings trend</h5>
                 <p className="subtitle" style={{ fontSize: '0.68rem', margin: '0.1rem 0 0.4rem' }}>Expenses with 7-point moving average vs cumulative savings</p>
-                <div style={{ width: '100%', flex: 1, minHeight: 165 }}>
+                <div style={{ width: '100%', flex: 1, minHeight: 120 }}>
                   <ResponsiveContainer>
                     <LineChart data={buckets} margin={{ top: 4, right: 8, left: -12, bottom: 0 }}>
                       <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />

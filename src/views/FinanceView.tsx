@@ -124,44 +124,36 @@ export const FinanceView: React.FC = () => {
   };
 
   return (
-    <div className={`view-container ${activeTab === 'overview' ? 'finance-page' : ''}`}>
-      {/* Header */}
-      <div className="view-header">
-        <div>
-          <h1 className="view-header-title">Finance</h1>
-          <p className="view-header-subtitle">
-            Track your income, expenses, savings and build a better financial future.
-          </p>
+    <div className={`view-container ${activeTab === 'overview' ? 'finance-page' : ''}`} style={{ gap: '0.55rem' }}>
+      {/* Compact top bar: tabs on left, Currency & + Add Transaction on right */}
+      <div className="fin-tabs" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', margin: 0 }}>
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+          {[
+            { id: 'overview', label: 'Overview' },
+            { id: 'transactions', label: 'Transactions' },
+            { id: 'accounts', label: 'Accounts' },
+            { id: 'budgets', label: 'Budgets' },
+            { id: 'savings', label: 'Savings Goals' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              className={`btn btn-xs ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ padding: '0.4rem 0.9rem', fontSize: '0.84rem', height: 34 }}
+              onClick={() => setActiveTab(tab.id as any)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-          <label className="form-label" htmlFor="fin-currency" style={{ margin: 0 }}>Currency</label>
-          <select id="fin-currency" className="form-select" value={currency} onChange={(e) => void setCurrency(e.target.value)} style={{ minHeight: 40 }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <label className="form-label" htmlFor="fin-currency" style={{ margin: 0, fontSize: '0.78rem' }}>Currency</label>
+          <select id="fin-currency" className="form-select" value={currency} onChange={(e) => void setCurrency(e.target.value)} style={{ minHeight: 34, height: 34, padding: '0.2rem 0.6rem', fontSize: '0.82rem' }}>
             {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}
           </select>
-          <button className="btn btn-primary" onClick={() => { setTxToEdit(null); setIsTxModalOpen(true); }}>
-            <Plus size={16} /> Add Transaction
+          <button className="btn btn-primary btn-xs" style={{ height: 34, padding: '0 0.85rem' }} onClick={() => { setTxToEdit(null); setIsTxModalOpen(true); }}>
+            <Plus size={15} /> Add Transaction
           </button>
         </div>
-      </div>
-
-      {/* Finance Module Tabs */}
-      <div className="fin-tabs" style={{ display: 'flex', gap: '0.45rem', margin: '0.5rem 0' }}>
-        {[
-          { id: 'overview', label: 'Overview' },
-          { id: 'transactions', label: 'Transactions' },
-          { id: 'accounts', label: 'Accounts' },
-          { id: 'budgets', label: 'Budgets' },
-          { id: 'savings', label: 'Savings Goals' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            className={`btn ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1rem', fontSize: '0.85rem' }}
-            onClick={() => setActiveTab(tab.id as any)}
-          >
-            {tab.label}
-          </button>
-        ))}
       </div>
 
       {/* Tab 1: Overview */}
