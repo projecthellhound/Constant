@@ -1,12 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { Eye, EyeOff, LogIn, MoreVertical, Plus, UserPlus, Users } from 'lucide-react';
 import { Brand } from './Brand';
-import { createAccount, signIn } from '../auth/account';
+import { createAccount, hasAccount, signIn } from '../auth/account';
 import { isValidEmail, validatePasswordStrength } from '../auth/crypto';
 import { SwitchUserModal } from './SwitchUserModal';
 import { hasRecognizedTable, importTables } from '../db/backup';
 import { db } from '../db/schema';
-import { playCreate } from '../lib/sound';
 
 interface Props { mode: 'create' | 'login'; knownName?: string; knownEmail?: string; onAuthenticated: () => void }
 
@@ -23,14 +22,15 @@ export const LoginPortal: React.FC<Props> = ({ mode, knownName, knownEmail, onAu
   const [menuOpen, setMenuOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const [restoreMsg, setRestoreMsg] = useState('');
-  const backupRef = useRef<HTMLInputElement | null>(null);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const creating = mode === 'create';
 
-  const onRestoreFile = (ev: React.ChangeEvent<HTMLInputElement>) => {
+  const handleRestoreFile = (ev: React.ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0];
     if (!file) return;
     setError('');
     setRestoreMsg('');
+    setBusy(true);
     const reader = new FileReader();
     reader.onload = async (e) => {
       try {
@@ -39,21 +39,24 @@ export const LoginPortal: React.FC<Props> = ({ mode, knownName, knownEmail, onAu
           setError('Not a valid Constant backup file.');
           return;
         }
-        setBusy(true);
         await importTables(data);
-        playCreate();
         const restored = await db.settings.get('default');
-        if (restored && !restored.passwordHash && !restored.appPassword) {
-          onAuthenticated();
+        if (hasAccount(restored)) {
+          setRestoreMsg('Backup restored. Sign in with your restored password.');
         } else {
-          setRestoreMsg('Backup restored! Sign in to continue.');
+          setRestoreMsg('Backup data restored! Create an account to continue.');
         }
       } catch (err: any) {
         setError(`Restore failed: ${err?.message || 'invalid file'}`);
       } finally {
-        setBusy(false);
         ev.target.value = '';
+        setBusy(false);
       }
+    };
+    reader.onerror = () => {
+      ev.target.value = '';
+      setBusy(false);
+      setError('Could not read backup file.');
     };
     reader.readAsText(file);
   };
@@ -96,14 +99,21 @@ export const LoginPortal: React.FC<Props> = ({ mode, knownName, knownEmail, onAu
                 <button
                   type="button"
                   className="btn btn-secondary btn-icon"
+                  aria-label="Restore from backup"
                   title="Restore from backup file"
-                  aria-label="Restore from backup file"
                   disabled={busy}
-                  onClick={() => backupRef.current?.click()}
+                  onClick={() => restoreInputRef.current?.click()}
                 >
                   <Plus size={16} />
                 </button>
-                <input ref={backupRef} type="file" accept="application/json,.json" hidden aria-label="Backup JSON file" onChange={onRestoreFile} />
+                <input
+                  ref={restoreInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  aria-label="Restore backup file"
+                  onChange={handleRestoreFile}
+                />
               </div>
             ) : (
               <div style={{ position: 'relative', flex: 'none' }}>

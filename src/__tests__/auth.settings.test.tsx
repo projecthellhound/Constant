@@ -95,6 +95,19 @@ describe('login portal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sign in/ }));
     await waitFor(() => expect(done).toHaveBeenCalled());
   });
+  it('create mode offers a + restore button that imports a backup file', async () => {
+    render(<LoginPortal mode="create" onAuthenticated={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Restore from backup' })).toBeTruthy();
+    const input = screen.getByLabelText('Restore backup file') as HTMLInputElement;
+    const backup = JSON.stringify({
+      version: 3,
+      tasks: [{ id: 't-restored', title: 'Restored Task', status: 'planned', priority: 'medium', createdAt: '2026-01-01', updatedAt: '2026-01-01' }],
+    });
+    const file = new File([backup], 'backup.json', { type: 'application/json' });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect((await screen.findByRole('status')).textContent).toMatch(/Backup data restored/);
+    expect((await db.tasks.get('t-restored'))?.title).toBe('Restored Task');
+  });
 });
 
 describe('Settings', () => {
