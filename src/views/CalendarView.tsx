@@ -6,7 +6,6 @@ import { db, Task } from '../db/schema';
 import { DailyReviewPanel } from '../components/DailyReviewPanel';
 import { itemsForDate, toggleDoItem } from '../dolist/doService';
 import { useFocus, useStopwatch } from '../lib/focus';
-import { playCreate } from '../lib/sound';
 
 type View = 'day' | 'week' | 'month' | 'agenda';
 type Kind = 'task' | 'event' | 'focus';
@@ -238,7 +237,6 @@ export const CalendarView: React.FC = () => {
       );
     }
 
-    playCreate();
     setCreateOpen(false);
   };
 

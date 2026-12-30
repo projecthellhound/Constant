@@ -62,7 +62,7 @@ describe('account + password storage', () => {
 });
 
 describe('login portal', () => {
-  it('create mode validates then creates the account', async () => {
+  it('create mode validates then creates the account with a 4-digit passcode', async () => {
     const done = vi.fn();
     render(<LoginPortal mode="create" onAuthenticated={done} />);
     expect(screen.getByText('CONSTANT')).toBeTruthy();
@@ -71,28 +71,29 @@ describe('login portal', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rithish' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'r@example.com' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText('4-digit passcode'), { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/at least 8/);
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'different' } });
+    expect((await screen.findByRole('alert')).textContent).toMatch(/4-digit/);
+    fireEvent.change(screen.getByLabelText('4-digit passcode'), { target: { value: '4829' } });
+    fireEvent.change(screen.getByLabelText('Confirm passcode'), { target: { value: '9999' } });
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/do not match/);
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'correct-horse' } });
+    fireEvent.change(screen.getByLabelText('Confirm passcode'), { target: { value: '4829' } });
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }));
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect((await db.settings.get('default'))!.userName).toBe('Rithish');
   });
-  it('login mode rejects a wrong password and accepts the right one', async () => {
-    await seedAccount(); endSession();
+  it('login mode rejects a wrong 4-digit passcode and unlocks with the right one', async () => {
+    await createAccount({ name: 'Rithish', email: 'r@example.com', password: '4829' });
+    endSession();
     const done = vi.fn();
     render(<LoginPortal mode="login" knownName="Rithish" knownEmail="r@example.com" onAuthenticated={done} />);
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'nope' } });
-    fireEvent.click(screen.getByRole('button', { name: /Sign in/ }));
+    for (let i = 0; i < 4; i++) fireEvent.change(screen.getByLabelText(`Passcode digit ${i + 1}`), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: /Unlock/ }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Incorrect/);
     expect(done).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse' } });
-    fireEvent.click(screen.getByRole('button', { name: /Sign in/ }));
+    '4829'.split('').forEach((d, i) => fireEvent.change(screen.getByLabelText(`Passcode digit ${i + 1}`), { target: { value: d } }));
+    fireEvent.click(screen.getByRole('button', { name: /Unlock/ }));
     await waitFor(() => expect(done).toHaveBeenCalled());
   });
   it('create mode offers a + restore button that imports a backup file', async () => {
@@ -128,7 +129,7 @@ describe('Settings', () => {
     expect(within(notif).getByText(/Habit reminders/)).toBeTruthy();
     expect(within(notif).getByText(/Task due-time reminders/)).toBeTruthy();
     expect(within(notif).getByText(/Note reminders/)).toBeTruthy();
-    expect(within(notif).getByText('Daily task summary')).toBeTruthy();
+    expect(within(notif).queryByText('Daily task summary')).toBeNull();
     for (const b of [/Extract data/, /Restore data/, /Clear all data/]) expect(screen.getByRole('button', { name: b })).toBeTruthy();
     // order: profile details -> password -> database operations (at the bottom)
     const prof = screen.getByLabelText('Profile details'), db_ = screen.getByLabelText('Database operations');
@@ -165,11 +166,11 @@ describe('Settings', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/incorrect/);
     fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'correct-horse' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'another-pass-1' } });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'another-pass-1' } });
+    fireEvent.change(await screen.findByLabelText('New password'), { target: { value: '7391' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: '7391' } });
     fireEvent.click(screen.getByRole('button', { name: 'Update password' }));
-    expect(await screen.findByText(/Password updated/)).toBeTruthy();
-    expect(await checkPassword('another-pass-1')).toBe(true);
+    expect(await screen.findByText(/Passcode updated/)).toBeTruthy();
+    expect(await checkPassword('7391')).toBe(true);
   });
 
   it('Clear all data needs the password, wipes profile + data and signals the app to show sign-up', async () => {
@@ -180,11 +181,11 @@ describe('Settings', () => {
     const reset = vi.fn(); window.addEventListener(RESET_EVENT, reset);
     renderSettings();
     fireEvent.click(await screen.findByRole('button', { name: /Clear all data/ }));
-    fireEvent.change(await screen.findByLabelText(/Enter your password/), { target: { value: 'wrong' } });
+    fireEvent.change(await screen.findByLabelText(/Enter your passcode/), { target: { value: '0000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Incorrect/);
     expect(await db.habits.count()).toBe(1);                          // nothing deleted yet
-    fireEvent.change(screen.getByLabelText(/Enter your password/), { target: { value: 'correct-horse' } });
+    fireEvent.change(screen.getByLabelText(/Enter your passcode/), { target: { value: 'correct-horse' } });
     fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }));
     await waitFor(() => expect(reset).toHaveBeenCalled());
     expect(await db.habits.count()).toBe(0);
@@ -210,7 +211,7 @@ describe('Appearance: three themes, five fonts, ten backgrounds', () => {
     expect(screen.queryByText(/Surface texture|Fine Grain|Architectural Relief/)).toBeNull();
     expect(within(screen.getByRole('radiogroup', { name: 'Font' })).getAllByRole('radio')).toHaveLength(5);
     const bgs = [...within(screen.getByRole('radiogroup', { name: 'Light backgrounds' })).getAllByRole('radio'), ...within(screen.getByRole('radiogroup', { name: 'Dark backgrounds' })).getAllByRole('radio')];
-    expect(bgs).toHaveLength(10);
+    expect(bgs).toHaveLength(9);
   });
   it('selecting theme, font and background applies instantly and persists', async () => {
     await seedAccount();

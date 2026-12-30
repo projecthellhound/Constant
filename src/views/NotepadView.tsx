@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDownUp, Clock, FileText, Gift, Notebook, Pin, Plus, Search, Star } from 'lucide-react';
+import { ArrowDownUp, Check, Clock, FileText, Gift, MoreVertical, Notebook, Pin, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { db, NoteItem } from '../db/schema';
 import { NoteEditor } from '../notepad/NoteEditor';
 import { NoteInspector } from '../notepad/NoteInspector';
 import { NEXT_SORT, NoteFilter, NoteSort, SORT_LABELS, filterNotes, noteColor, previewText, relativeTime, sortNotes } from '../notepad/noteUtils';
 import { format, parseISO } from 'date-fns';
-import { playCreate } from '../lib/sound';
 
 const FILTERS: Array<{ id: NoteFilter; label: string; icon: React.ReactNode }> = [
   { id: 'all', label: 'All notes', icon: <FileText size={16} /> },
@@ -29,7 +28,10 @@ export const NotepadView: React.FC = () => {
   const [sort, setSort] = useState<NoteSort>('edited');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusTitleFor, setFocusTitleFor] = useState<string | null>(null);
+  const [pageMenu, setPageMenu] = useState(false);
+  const [selectedNoteIds, setSelectedNoteIds] = useState<Set<string>>(() => new Set());
   const searchRef = useRef<HTMLInputElement>(null);
+  const pageMenuRef = useRef<HTMLDivElement>(null);
 
   // Ctrl/Cmd+K focuses search
   useEffect(() => {
@@ -70,7 +72,6 @@ export const NotepadView: React.FC = () => {
     setSelectedId(note.id);
     setFocusTitleFor(note.id);
     await db.notes.add(note);
-    playCreate();
   };
 
   const duplicate = async (n: NoteItem) => {
@@ -114,7 +115,129 @@ export const NotepadView: React.FC = () => {
         <button type="button" className="np-new" onClick={createNote}>
           <Plus size={18} /> {wishMode ? 'New wish' : 'New note'}
         </button>
+        <div ref={pageMenuRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-icon btn-xs"
+            aria-label="More workspace actions"
+            aria-haspopup="menu"
+            aria-expanded={pageMenu}
+            onClick={() => setPageMenu((v) => !v)}
+          >
+            <MoreVertical size={15} />
+          </button>
+          {pageMenu && (
+            <div
+              role="menu"
+              className="liquid-panel"
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 'calc(100% + 6px)',
+                minWidth: 170,
+                padding: 4,
+                zIndex: 50,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="btn btn-secondary btn-xs"
+                style={{ justifyContent: 'flex-start', border: 'none', background: 'transparent' }}
+                disabled={visible.length === 0}
+                onClick={() => {
+                  setSelectedNoteIds(new Set(visible.map((n) => n.id)));
+                  setPageMenu(false);
+                }}
+              >
+                <Check size={13} /> Select all
+              </button>
+              {selectedNoteIds.size > 0 && (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="btn btn-secondary btn-xs"
+                    style={{ justifyContent: 'flex-start', border: 'none', background: 'transparent' }}
+                    onClick={() => {
+                      setSelectedNoteIds(new Set());
+                      setPageMenu(false);
+                    }}
+                  >
+                    Deselect all
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="btn btn-danger btn-xs"
+                    style={{ justifyContent: 'flex-start', border: 'none' }}
+                    onClick={async () => {
+                      const ids = Array.from(selectedNoteIds);
+                      setPageMenu(false);
+                      if (!ids.length) return;
+                      if (!window.confirm(`Delete ${ids.length} selected note${ids.length === 1 ? '' : 's'}?`)) return;
+                      await db.notes.bulkDelete(ids);
+                      if (selectedId && selectedNoteIds.has(selectedId)) setSelectedId(null);
+                      setSelectedNoteIds(new Set());
+                    }}
+                  >
+                    <Trash2 size={13} /> Delete selected ({selectedNoteIds.size})
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
+
+      {selectedNoteIds.size > 0 && (
+        <div
+          className="liquid-panel"
+          style={{
+            flex: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '0.4rem 0.75rem',
+            marginBottom: '0.5rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ fontSize: 12, fontWeight: 600 }}>{selectedNoteIds.size} selected</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-xs"
+            onClick={() => setSelectedNoteIds(new Set(visible.map((n) => n.id)))}
+          >
+            Select all ({visible.length})
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger btn-xs"
+            onClick={async () => {
+              const ids = Array.from(selectedNoteIds);
+              if (!ids.length) return;
+              if (!window.confirm(`Delete ${ids.length} selected note${ids.length === 1 ? '' : 's'}?`)) return;
+              await db.notes.bulkDelete(ids);
+              if (selectedId && selectedNoteIds.has(selectedId)) setSelectedId(null);
+              setSelectedNoteIds(new Set());
+            }}
+          >
+            <Trash2 size={12} /> Delete
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-xs"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => setSelectedNoteIds(new Set())}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
 
       <div className="np-layout">
         <aside className="np-list-card" aria-label="Your notes">
@@ -147,6 +270,7 @@ export const NotepadView: React.FC = () => {
               visible.map((n) => {
                 const color = noteColor(n);
                 const isSel = selected?.id === n.id;
+                const isChecked = selectedNoteIds.has(n.id);
                 return (
                   <div
                     key={n.id}
@@ -157,6 +281,21 @@ export const NotepadView: React.FC = () => {
                     onClick={() => setSelectedId(n.id)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(n.id); } }}
                   >
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      aria-label={`Select ${n.title || 'Untitled'}`}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => {
+                        setSelectedNoteIds((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(n.id)) next.delete(n.id);
+                          else next.add(n.id);
+                          return next;
+                        });
+                      }}
+                      style={{ flex: 'none', cursor: 'pointer', accentColor: 'var(--accent)' }}
+                    />
                     <span className="np-icon" style={{ color, background: `color-mix(in srgb, ${color} 14%, transparent)` }}>{n.kind === 'wishlist' ? <Gift size={20} /> : <FileText size={20} />}</span>
                     <span className="np-item-main">
                       <strong>{n.title || 'Untitled'}</strong>

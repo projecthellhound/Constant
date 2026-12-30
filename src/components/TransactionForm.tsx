@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Plus, X } from 'lucide-react';
 import { db, FinanceAccount, FinanceTransaction } from '../db/schema';
-import { playCreate } from '../lib/sound';
 
 import { CURRENCIES, money, useCurrency } from '../lib/currency';
 export { CURRENCIES, money };
@@ -61,7 +60,7 @@ export const TransactionForm: React.FC<Props> = ({ accounts, transaction, onDone
       if (transaction) for (const [id, v] of Object.entries(balanceEffects(transaction))) delta[id] = (delta[id] || 0) - v; // reverse old effect
       for (const [id, v] of Object.entries(balanceEffects(data))) delta[id] = (delta[id] || 0) + v;
       if (transaction) await db.financeTransactions.update(transaction.id, data);
-      else { await db.financeTransactions.add({ id: `tx-${Date.now()}`, ...data, createdAt: new Date().toISOString() }); playCreate(); }
+      else { await db.financeTransactions.add({ id: `tx-${Date.now()}`, ...data, createdAt: new Date().toISOString() }); }
       for (const [id, v] of Object.entries(delta)) { if (!v) continue; const a = await db.financeAccounts.get(id); if (a) await db.financeAccounts.update(id, { balance: a.balance + v }); }
     });
     if (!transaction) { setAmount(''); setMerchant(''); setDescription(''); setNotes(''); setTags([]); }

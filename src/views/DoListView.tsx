@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { format } from 'date-fns';
-import { AlarmClockOff, Calendar, Check, ChevronDown, ChevronRight, Edit3, Info, List, ListFilter, LayoutGrid, MoreHorizontal, Plus, Search, X } from 'lucide-react';
+import { AlarmClockOff, Calendar, Check, ChevronDown, ChevronRight, Edit3, Info, List, ListFilter, LayoutGrid, MoreHorizontal, MoreVertical, Plus, Search, X } from 'lucide-react';
 import { db, Task } from '../db/schema';
 import { AddTaskModal } from '../components/AddTaskModal';
 import { DoItemList } from '../dolist/DoItemList';
@@ -23,6 +23,8 @@ export const DoListView: React.FC = () => {
   const [view, setView] = useState<View>('list');
   const [sort, setSort] = useState<Sort>('due');
   const [sortOpen, setSortOpen] = useState(false);
+  const [pageMenu, setPageMenu] = useState(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -65,12 +67,15 @@ export const DoListView: React.FC = () => {
   const card = (t: Task) => {
     const mine = byTask.get(t.id) ?? []; const pr = summarizeDoItems(mine); const done = isDone(t); const open = expanded.has(t.id);
     const overdue = !done && !!t.dueDate && t.dueDate < todayIso;
+    const isPicked = selectedTaskIds.has(t.id);
+    const hasSel = selectedTaskIds.size > 0;
     return (
-      <article key={t.id} aria-label={t.title} className="liquid-panel task-card" onClick={() => setSelectedId(t.id)} style={{ padding: '0.7rem 1rem', cursor: 'pointer', borderColor: selectedId === t.id ? 'var(--accent-primary)' : undefined, borderLeftWidth: selectedId === t.id ? 3 : 1 }}>
+      <article key={t.id} aria-label={t.title} className="liquid-panel task-card" onClick={() => setSelectedId(t.id)} style={{ padding: '0.7rem 1rem', cursor: 'pointer', borderColor: isPicked || selectedId === t.id ? 'var(--accent-primary)' : undefined, borderLeftWidth: isPicked || selectedId === t.id ? 3 : 1, background: isPicked ? 'var(--accent-soft)' : undefined }}>
         {/* A single, never-wrapping row: every card is the exact same height because there's only
             ever one line of content — nothing to clip, nothing to make some cards taller than
             others. The description lives in the detail panel, not the list. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', height: 32 }}>
+          {hasSel && <input type="checkbox" aria-label={`Select task ${t.title}`} checked={isPicked} onClick={(e) => e.stopPropagation()} onChange={() => setSelectedTaskIds((cur) => { const n = new Set(cur); n.has(t.id) ? n.delete(t.id) : n.add(t.id); return n; })} style={{ width: 16, height: 16, flex: 'none', cursor: 'pointer' }} />}
           <button type="button" aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${t.title}`} className="link-action" style={{ padding: 2, flex: 'none' }} onClick={(e) => { e.stopPropagation(); toggleExpand(t.id); }}>{open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>
           <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? 'Reopen' : 'Complete'} task ${t.title}`} className={`check-square ${done ? 'is-done' : ''}`} style={{ flex: 'none', ...(t.status === 'missed' ? { borderColor: 'var(--danger)', color: 'var(--danger)', background: 'var(--danger-bg)' } : {}) }} onClick={(e) => { e.stopPropagation(); setTaskCompleted(t.id, !done); }}>{done ? <Check size={14} /> : t.status === 'missed' ? <X size={14} aria-label="Missed" /> : null}</button>
 
@@ -132,8 +137,35 @@ export const DoListView: React.FC = () => {
             </div>}
           </div>
           <button className="btn btn-primary btn-xs" style={{ height: 36, padding: '0 0.9rem' }} onClick={() => openEdit(null)}><Plus size={15} /> New Task</button>
+          <div style={{ position: 'relative' }}>
+            <button type="button" className="btn btn-secondary btn-icon btn-xs" style={{ height: 36, width: 36 }} aria-label="More task actions" aria-haspopup="menu" aria-expanded={pageMenu} onClick={() => setPageMenu((o) => !o)}><MoreVertical size={15} /></button>
+            {pageMenu && (
+              <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 40, minWidth: 190, background: 'var(--bg-elevated)', border: '1px solid var(--border-hover)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)', padding: 4, display: 'flex', flexDirection: 'column' }}>
+                <button role="menuitem" className="row-hover" onClick={() => { setSelectedTaskIds(new Set(visible.map((t) => t.id))); setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>Select all</button>
+                {selectedTaskIds.size > 0 && (
+                  <>
+                    <button role="menuitem" className="row-hover" onClick={() => { setSelectedTaskIds(new Set()); setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>Deselect all</button>
+                    <button role="menuitem" className="row-hover" onClick={async () => { for (const t of visible) if (selectedTaskIds.has(t.id) && !isDone(t)) await setTaskCompleted(t.id, true); setSelectedTaskIds(new Set()); setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>Mark selected complete</button>
+                    <button role="menuitem" className="row-hover" onClick={async () => { const list = visible.filter((t) => selectedTaskIds.has(t.id)); if (list.length && confirm(`Delete ${list.length} selected task(s)?`)) { for (const t of list) await deleteTaskWithItems(t.id); setSelectedTaskIds(new Set()); } setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem', color: 'var(--danger)' }}>Delete selected</button>
+                  </>
+                )}
+                <button role="menuitem" className="row-hover" onClick={async () => { for (const t of visible) if (!isDone(t)) await setTaskCompleted(t.id, true); setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>Mark all complete</button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {selectedTaskIds.size > 0 && (
+        <div className="liquid-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.45rem 0.8rem', gap: 8, flex: 'none' }}>
+          <span className="num" style={{ fontSize: '0.82rem', fontWeight: 600 }}>{selectedTaskIds.size} selected</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className="btn btn-primary btn-xs" onClick={async () => { for (const t of visible) if (selectedTaskIds.has(t.id) && !isDone(t)) await setTaskCompleted(t.id, true); setSelectedTaskIds(new Set()); }}><Check size={13} /> Mark complete</button>
+            <button type="button" className="btn btn-danger btn-xs" onClick={async () => { const list = visible.filter((t) => selectedTaskIds.has(t.id)); if (list.length && confirm(`Delete ${list.length} selected task(s)?`)) { for (const t of list) await deleteTaskWithItems(t.id); setSelectedTaskIds(new Set()); } }}>Delete</button>
+            <button type="button" className="btn btn-secondary btn-xs" onClick={() => setSelectedTaskIds(new Set())}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       <div className="dolist-body-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(300px, 1fr)', gap: '1rem' }}>
         <div className="dolist-main" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', opacity: selected ? 0.55 : 1, transition: 'opacity 160ms ease' }}>

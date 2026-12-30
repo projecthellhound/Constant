@@ -30,7 +30,8 @@ describe('Dashboard', () => {
     render(<DashboardView setActiveTab={() => {}} />);
     expect(await screen.findByText(/Rithish!/)).toBeTruthy();
     expect(screen.getByText(/complete overview/)).toBeTruthy();
-    for (const t of [/Today's Progress/, /^Habits$/, /^Tasks$/, /Focus Time/, /Next Up/, /Habit Consistency/, /Task Overview/, /Financial Snapshot/, /Today's Schedule/, /^Calendar$/, /Workspace \/ Projects/, /Smart Insights/]) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    for (const t of [/Today's Progress/, /^Habits$/, /^Tasks$/, /Focus Time/, /Next Up/, /Habit Consistency/, /Task Overview/, /Financial Snapshot/, /Today's Schedule/, /^Calendar$/, /Workspace \/ Projects/]) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Smart Insights/)).toBeNull();
     expect(screen.getByRole('button', { name: /Add Task/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Add Habit/ })).toBeTruthy();
     expect((await screen.findAllByText('$2,480.00')).length).toBeGreaterThan(0);   // income

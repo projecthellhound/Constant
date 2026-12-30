@@ -77,14 +77,19 @@ export async function checkPassword(password: string): Promise<boolean> {
   return false;
 }
 
-/** Signs in against whichever profile's email matches (falls back to the active/mirrored one if
- *  only one profile exists or no email is registered yet). On success, that profile becomes active. */
-export async function signIn(email: string, password: string): Promise<'ok' | 'bad_credentials'> {
+/** Signs in using a 4-digit passcode (or email + passcode/password). On success, activates that profile. */
+export async function signIn(emailOrPasscode: string, maybePasscode?: string): Promise<'ok' | 'bad_credentials'> {
   const s = await db.settings.get('default');
   if (!s) return 'bad_credentials';
-  const wantEmail = email.trim().toLowerCase();
+  const password = maybePasscode !== undefined ? maybePasscode : emailOrPasscode;
+  const wantEmail = maybePasscode !== undefined ? emailOrPasscode.trim().toLowerCase() : '';
+  if (!wantEmail) {
+    const pwOk = await checkPassword(password);
+    if (pwOk) { await recordLogin(); startSession(); return 'ok'; }
+    return 'bad_credentials';
+  }
   const profiles = await db.profiles.toArray();
-  const byEmail = wantEmail ? profiles.find((p) => (p.email || '').trim().toLowerCase() === wantEmail) : undefined;
+  const byEmail = profiles.find((p) => (p.email || '').trim().toLowerCase() === wantEmail);
 
   if (byEmail && byEmail.passwordHash && byEmail.passwordSalt) {
     const ok = await verifyPassword(password, byEmail.passwordHash, byEmail.passwordSalt);
@@ -100,6 +105,19 @@ export async function signIn(email: string, password: string): Promise<'ok' | 'b
   const pwOk = await checkPassword(password);
   if (emailOk && pwOk) { await recordLogin(); startSession(); return 'ok'; }
   return 'bad_credentials';
+}
+
+export async function resetPasscodeWithEmail(email: string, nextPasscode: string): Promise<'ok' | 'email_mismatch'> {
+  const s = await db.settings.get('default');
+  if (!s) return 'email_mismatch';
+  const registered = (s.email || '').trim().toLowerCase();
+  if (!registered || registered !== email.trim().toLowerCase()) return 'email_mismatch';
+  const { hash, salt } = await hashPassword(nextPasscode);
+  await db.settings.update('default', { passwordHash: hash, passwordSalt: salt, appPassword: undefined });
+  if (s.activeProfileId) await db.profiles.update(s.activeProfileId, { passwordHash: hash, passwordSalt: salt });
+  await recordLogin();
+  startSession();
+  return 'ok';
 }
 
 export async function changePassword(current: string, next: string): Promise<boolean> {

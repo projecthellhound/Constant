@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { applyTheme } from './resolver';
-import { readLocalPreference, saveDbPreference, writeLocalPreference } from './persistence';
+import { applyFontSize, readFontSize, readLocalPreference, saveDbPreference, writeLocalPreference } from './persistence';
 import { THEMES, DEFAULT_PREFERENCE, ThemePreference } from './themes';
 import { isThemeId, normalizePreference } from './validation';
 import { BACKGROUNDS, BACKGROUND_BY_ID } from './backgrounds';
@@ -21,6 +21,7 @@ export const useTheme = (): Ctx => useContext(ThemeContext) ?? FALLBACK;
 
 /** Call once in main.tsx BEFORE rendering so the first paint already has the right theme. */
 export function bootstrapTheme(): ThemePreference {
+  applyFontSize(readFontSize());
   return applyTheme(readLocalPreference());
 }
 

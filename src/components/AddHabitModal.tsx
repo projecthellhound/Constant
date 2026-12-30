@@ -5,7 +5,6 @@ import { format } from 'date-fns';
 import { Sparkles, X } from 'lucide-react';
 import { db, Habit, SubHabit } from '../db/schema';
 import { HABIT_CATEGORIES, normalizeHabitCategory, parseSubTopics } from '../engine/habitCategories';
-import { playCreate } from '../lib/sound';
 
 interface AddHabitModalProps { isOpen: boolean; onClose: () => void; habitToEdit?: Habit | null }
 
@@ -57,7 +56,6 @@ export const AddHabitModal: React.FC<AddHabitModalProps> = ({ isOpen, onClose, h
       await db.habits.update(habitToEdit.id, { ...common, updatedAt: new Date().toISOString() });
     } else {
       await db.habits.add({ id: `habit-${Date.now()}`, ...common, color: 'var(--text-primary)', difficulty: 'medium', archived: 0, createdAt: new Date().toISOString() } as Habit);
-      playCreate();
     }
     onClose();
   };

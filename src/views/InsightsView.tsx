@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { format, subDays } from 'date-fns';
-import { Sparkles, Send, Plus, Trash2, Bot, User, AlertTriangle, RotateCcw, Paperclip, Mic, ArrowRight, ChevronRight, History, Activity, X, Calendar, BarChart2, Check, Clock, Flame, Target, TrendingUp, Moon, ListChecks, Lightbulb, Heart, Compass } from 'lucide-react';
+import { Sparkles, Send, Plus, Trash2, Bot, User, AlertTriangle, RotateCcw, Paperclip, Mic, ArrowRight, ChevronRight, History, Activity, X, Calendar, BarChart2, Check, Clock, Flame, Target, TrendingUp, Moon, ListChecks, Lightbulb, Heart, Compass, MoreVertical } from 'lucide-react';
 import { db, AIMessage } from '../db/schema';
 import { queryAIAssistant } from '../services/aiProviderService';
 import { MarkdownMessage } from '../components/MarkdownMessage';
@@ -36,6 +36,8 @@ export const InsightsView: React.FC<Props> = ({ setActiveTab }) => {
   const [attachError, setAttachError] = useState('');
   const [clearedAt, setClearedAt] = useState(() => localStorage.getItem(CLEAR_KEY) || '');
   const [listening, setListening] = useState(false);
+  const [sessionMenu, setSessionMenu] = useState(false);
+  const [selectedConvIds, setSelectedConvIds] = useState<Set<string>>(() => new Set());
   const chatEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -156,7 +158,179 @@ export const InsightsView: React.FC<Props> = ({ setActiveTab }) => {
             <select id="session" className="form-select" style={{ minHeight: 32, padding: '0.2rem 0.6rem', maxWidth: 280 }} value={activeConvId} onChange={(e) => setActiveConvId(e.target.value)}>{conversations.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
             <button type="button" className="btn btn-secondary btn-xs" onClick={handleCreate}><Plus size={13} /> New Session</button>
             <button type="button" className="btn btn-danger btn-xs" aria-label="Delete this session" onClick={() => handleDelete(activeConvId)}><Trash2 size={13} /></button>
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon btn-xs"
+                aria-label="More AI actions"
+                aria-haspopup="menu"
+                aria-expanded={sessionMenu}
+                onClick={() => setSessionMenu((v) => !v)}
+              >
+                <MoreVertical size={13} />
+              </button>
+              {sessionMenu && (
+                <div
+                  role="menu"
+                  className="liquid-panel"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 6px)',
+                    minWidth: 180,
+                    padding: 4,
+                    zIndex: 50,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                  }}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="btn btn-secondary btn-xs"
+                    style={{ justifyContent: 'flex-start', border: 'none', background: 'transparent' }}
+                    disabled={conversations.length === 0}
+                    onClick={() => {
+                      setSelectedConvIds(new Set(conversations.map((c) => c.id)));
+                      setSessionMenu(false);
+                    }}
+                  >
+                    <Check size={13} /> Select all
+                  </button>
+                  {selectedConvIds.size > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="btn btn-secondary btn-xs"
+                        style={{ justifyContent: 'flex-start', border: 'none', background: 'transparent' }}
+                        onClick={() => {
+                          setSelectedConvIds(new Set());
+                          setSessionMenu(false);
+                        }}
+                      >
+                        Deselect all
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="btn btn-danger btn-xs"
+                        style={{ justifyContent: 'flex-start', border: 'none' }}
+                        onClick={async () => {
+                          const ids = Array.from(selectedConvIds);
+                          setSessionMenu(false);
+                          if (!ids.length) return;
+                          if (!window.confirm(`Delete ${ids.length} selected session${ids.length === 1 ? '' : 's'}?`)) return;
+                          await db.aiMessages.where('conversationId').anyOf(ids).delete();
+                          await db.aiConversations.bulkDelete(ids);
+                          const remaining = conversations.filter((c) => !selectedConvIds.has(c.id));
+                          if (remaining.length === 0) {
+                            const now = new Date().toISOString();
+                            await db.aiConversations.put({ id: 'default-conv', title: 'Workspace Coach', createdAt: now, updatedAt: now });
+                            setActiveConvId('default-conv');
+                          } else if (selectedConvIds.has(activeConvId)) {
+                            setActiveConvId(remaining[0].id);
+                          }
+                          setSelectedConvIds(new Set());
+                        }}
+                      >
+                        <Trash2 size={13} /> Delete selected ({selectedConvIds.size})
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
+
+          {selectedConvIds.size > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+                flex: 'none',
+                padding: '0.45rem 1.25rem',
+                borderBottom: '1px solid var(--divider)',
+                background: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+              }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 600 }}>{selectedConvIds.size} session{selectedConvIds.size === 1 ? '' : 's'} selected</span>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {conversations.map((c) => {
+                  const checked = selectedConvIds.has(c.id);
+                  return (
+                    <label
+                      key={c.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: 11,
+                        padding: '2px 7px',
+                        borderRadius: 999,
+                        border: '1px solid var(--divider)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setSelectedConvIds((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(c.id)) next.delete(c.id);
+                            else next.add(c.id);
+                            return next;
+                          });
+                        }}
+                      />
+                      <span>{c.title}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-xs"
+                onClick={() => setSelectedConvIds(new Set(conversations.map((c) => c.id)))}
+              >
+                Select all ({conversations.length})
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-xs"
+                onClick={async () => {
+                  const ids = Array.from(selectedConvIds);
+                  if (!ids.length) return;
+                  if (!window.confirm(`Delete ${ids.length} selected session${ids.length === 1 ? '' : 's'}?`)) return;
+                  await db.aiMessages.where('conversationId').anyOf(ids).delete();
+                  await db.aiConversations.bulkDelete(ids);
+                  const remaining = conversations.filter((c) => !selectedConvIds.has(c.id));
+                  if (remaining.length === 0) {
+                    const now = new Date().toISOString();
+                    await db.aiConversations.put({ id: 'default-conv', title: 'Workspace Coach', createdAt: now, updatedAt: now });
+                    setActiveConvId('default-conv');
+                  } else if (selectedConvIds.has(activeConvId)) {
+                    setActiveConvId(remaining[0].id);
+                  }
+                  setSelectedConvIds(new Set());
+                }}
+              >
+                <Trash2 size={12} /> Delete
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-xs"
+                style={{ marginLeft: 'auto' }}
+                onClick={() => setSelectedConvIds(new Set())}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
 
           <div className="chat-feed" role="log" aria-label="Chat history" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <section aria-label="Welcome" style={{ display: 'flex', gap: '0.9rem' }}>

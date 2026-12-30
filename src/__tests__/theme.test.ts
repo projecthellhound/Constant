@@ -10,9 +10,9 @@ describe('registry', () => {
   it('has exactly three themes, five fonts and ten backgrounds', () => {
     expect(THEME_LIST.map((t) => t.id)).toEqual(['sage-minimal', 'warm-monochrome', 'dark-mode']);
     expect(FONTS).toHaveLength(5);
-    expect(BACKGROUNDS).toHaveLength(10);
-    expect(new Set(BACKGROUNDS.map((b) => b.id)).size).toBe(10);
-    expect(BACKGROUNDS.map((b) => b.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(BACKGROUNDS).toHaveLength(9);
+    expect(new Set(BACKGROUNDS.map((b) => b.id)).size).toBe(9);
+    expect(BACKGROUNDS.map((b) => b.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
   it.each(THEME_LIST)('$id defines every required token', (t) => { expect(validateTheme(t)).toEqual([]); });
   it('Warm Monochrome is a darker palette than Sage Minimal', () => {

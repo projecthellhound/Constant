@@ -378,7 +378,7 @@ body.drawer-open #app-main-content { visibility: hidden; opacity: 0; pointer-eve
 .dash-cal-d.is-today { background: var(--accent-primary); color: var(--text-on-accent); font-weight: 700; }
 .dash-cal-d i { position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent-primary); }
 .dash-cal-d.is-today i { background: var(--text-on-accent); }
-.dash-insight { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.55rem; margin-bottom: 0.3rem; background: var(--surface-sunken); border: 0; border-radius: var(--radius-sm); cursor: pointer; color: inherit; font: inherit; font-size: 0.84rem; }
+.dash-insight { width: 100%; display: flex; align-items: center; gap: 0.55rem; padding: 0.34rem 0.5rem; margin-bottom: 0.25rem; background: var(--surface-sunken); border: 0; border-radius: var(--radius-sm); cursor: pointer; color: inherit; font: inherit; font-size: 0.82rem; }
 .dash-insight:hover { background: var(--accent-soft); }
 .dash-insight-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; }
 @media (max-width: 1100px) { .dash { height: auto; overflow: visible; } .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; } .dash-panel { min-height: 240px; } }

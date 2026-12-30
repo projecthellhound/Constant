@@ -37,6 +37,7 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
   const [edit, setEdit] = useState<Habit | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [pageMenu, setPageMenu] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [dragId, setDragId] = useState<string | null>(null);
   const [weekOffset, setWeekOffset] = useState(0);
   const [calMonth, setCalMonth] = useState(new Date());
@@ -83,6 +84,18 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
   };
   const toggle = (h: Habit) => setStatus(h, doneOn(h, dateStr) ? 'pending' : 'completed');
   const markAll = async () => { for (const h of shown) if (!doneOn(h, dateStr)) await setStatus(h, 'completed'); };
+  const selectAllHabits = () => setSelectedIds(new Set(shown.map((h) => h.id)));
+  const clearHabitSelection = () => setSelectedIds(new Set());
+  const toggleHabitSelect = (id: string) => setSelectedIds((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const markSelectedComplete = async () => { for (const h of shown) if (selectedIds.has(h.id) && !doneOn(h, dateStr)) await setStatus(h, 'completed'); clearHabitSelection(); };
+  const deleteSelectedHabits = async () => {
+    const targets = habits.filter((h) => selectedIds.has(h.id));
+    if (!targets.length || !confirm(`Delete ${targets.length} selected routine(s) and their history?`)) return;
+    await db.transaction('rw', db.habits, db.habitLogs, async () => {
+      for (const h of targets) { await db.habits.delete(h.id); await db.habitLogs.where('habitId').equals(h.id).delete(); }
+    });
+    clearHabitSelection();
+  };
   const togglePause = (h: Habit) => db.habits.update(h.id, { paused: !h.paused, updatedAt: stamp() });
   const remove = async (h: Habit) => { if (confirm(`Delete "${h.name}" and its history?`)) { await db.habits.delete(h.id); await db.habitLogs.where('habitId').equals(h.id).delete(); } };
   const reorder = async (fromId: string, toId: string) => {
@@ -133,10 +146,13 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
     const summary = hasSubs ? summarizeSubHabits(h.subHabits, log) : null;
     const ringPct = done ? 100 : summary ? summary.pct : 0;
     const s = stats.get(h.id);
+    const isPicked = selectedIds.has(h.id);
+    const hasSelection = selectedIds.size > 0;
     return (
       <React.Fragment key={h.id}>
         <div draggable onDragStart={() => setDragId(h.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (dragId) reorder(dragId, h.id); setDragId(null); }} className="row-hover"
-          style={{ display: 'grid', gridTemplateColumns: '18px 24px 28px minmax(0, 1fr) 96px 30px 84px 28px', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 0.4rem', borderTop: '1px solid var(--divider)', opacity: dragId === h.id ? 0.5 : 1, borderRadius: 'var(--radius-sm)' }}>
+          style={{ display: 'grid', gridTemplateColumns: hasSelection ? '20px 18px 24px 28px minmax(0, 1fr) 96px 30px 84px 28px' : '18px 24px 28px minmax(0, 1fr) 96px 30px 84px 28px', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 0.4rem', borderTop: '1px solid var(--divider)', opacity: dragId === h.id ? 0.5 : 1, borderRadius: 'var(--radius-sm)', background: isPicked ? 'var(--accent-soft)' : undefined }}>
+          {hasSelection && <input type="checkbox" aria-label={`Select ${h.name}`} checked={isPicked} onChange={() => toggleHabitSelect(h.id)} style={{ width: 16, height: 16, cursor: 'pointer' }} />}
           <GripVertical size={16} aria-hidden="true" style={{ color: 'var(--text-disabled)', cursor: 'grab' }} />
           <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? 'Mark incomplete' : 'Mark complete'}: ${h.name}`} disabled={isFuture} className={`check-square ${done ? 'is-done' : ''}`} style={log?.status === 'failed' ? { borderColor: 'var(--danger)', color: 'var(--danger)', background: 'var(--danger-bg)' } : undefined} onClick={() => toggle(h)}>{done ? <Check size={14} /> : log?.status === 'failed' ? <X size={14} aria-label="Missed" /> : null}</button>
           <Icon size={20} aria-hidden="true" style={{ color: 'var(--accent-secondary)' }} />
@@ -337,13 +353,28 @@ export const HabitsView: React.FC<Props> = ({ setActiveTab }) => {
           </div>
           <button className="btn btn-primary btn-xs" style={{ height: 36, padding: '0 0.9rem' }} onClick={() => openEdit(null)}><Plus size={15} /> Add Habit</button>
           <div style={{ position: 'relative' }}>
-            <button className="btn btn-secondary btn-icon btn-xs" style={{ height: 36, width: 36 }} aria-label="More habit actions" aria-haspopup="menu" aria-expanded={pageMenu} onClick={() => setPageMenu(!pageMenu)}><MoreVertical size={15} /></button>
+            <button className="btn btn-secondary btn-icon btn-xs" style={{ height: 36, width: 36 }} aria-label="More routine actions" aria-haspopup="menu" aria-expanded={pageMenu} onClick={() => setPageMenu(!pageMenu)}><MoreVertical size={15} /></button>
             {pageMenu && <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 40, minWidth: 190, background: 'var(--bg-elevated)', border: '1px solid var(--border-hover)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)', padding: 4, display: 'flex', flexDirection: 'column' }}>
-              {([['Mark all complete', markAll], ['Ask Smart Insights', () => setActiveTab?.('insights')]] as [string, () => void][]).map(([l, fn]) => <button key={l} role="menuitem" className="row-hover" onClick={() => { fn(); setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>{l}</button>)}
+              {([
+                ['Select all', selectAllHabits],
+                ...(selectedIds.size > 0 ? [['Deselect all', clearHabitSelection] as [string, () => void], ['Mark selected complete', markSelectedComplete] as [string, () => void], ['Delete selected', deleteSelectedHabits] as [string, () => void]] : []),
+                ['Mark all complete', markAll],
+                ['Ask Smart Insights', () => setActiveTab?.('insights')],
+              ] as [string, () => void][]).map(([l, fn]) => <button key={l} role="menuitem" className="row-hover" onClick={() => { fn(); setPageMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem', color: l === 'Delete selected' ? 'var(--danger)' : 'var(--text-primary)' }}>{l}</button>)}
             </div>}
           </div>
         </div>
       </div>
+      {selectedIds.size > 0 && (
+        <div className="liquid-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.45rem 0.8rem', gap: 8, flex: 'none' }}>
+          <span className="num" style={{ fontSize: '0.82rem', fontWeight: 600 }}>{selectedIds.size} selected</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className="btn btn-primary btn-xs" onClick={markSelectedComplete}><Check size={13} /> Mark complete</button>
+            <button type="button" className="btn btn-danger btn-xs" onClick={deleteSelectedHabits}>Delete</button>
+            <button type="button" className="btn btn-secondary btn-xs" onClick={clearHabitSelection}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       {tab === 'overview' && (
         <div className="habits-overview-page">

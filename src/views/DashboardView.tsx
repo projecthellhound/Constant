@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { format, subDays, startOfMonth, endOfMonth, subMonths, parseISO, isSameDay } from 'date-fns';
 import { Calendar, CheckSquare, Clock, Leaf, Plus, Zap, ChevronRight, FileText, Check, TrendingUp, Square, Play, Pause } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { db, Habit, Task } from '../db/schema';
 import { ActiveTab } from '../App';
 import { AddHabitModal } from '../components/AddHabitModal';
@@ -159,6 +160,24 @@ export const DashboardView: React.FC<Props> = ({ setActiveTab }) => {
       overdue: st((t) => !!t.dueDate && t.dueDate < today && t.status !== 'completed'),
     };
     const balance = txs.reduce((a, x) => a + (x.type === 'income' ? x.amount : x.type === 'expense' ? -x.amount : 0), 0);
+    const monthPrefix = today.slice(0, 7);
+    const monthExp = txs.filter((x) => x.date.startsWith(monthPrefix) && x.type === 'expense');
+    const expMap = new Map<string, number>();
+    monthExp.forEach((x) => expMap.set(x.category, (expMap.get(x.category) || 0) + x.amount));
+    const PIE_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
+    const spendingPie = [...expMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, value], idx) => ({ name, value, color: PIE_COLORS[idx % PIE_COLORS.length] }));
+    const totalTasksLive = tasks.filter((t) => t.status !== 'cancelled').length;
+    const tCompletionPct = totalTasksLive ? Math.round((tstat.completed / totalTasksLive) * 100) : 0;
+    const tPriority = {
+      critical: st((t) => t.status !== 'completed' && t.priority === 'critical'),
+      high: st((t) => t.status !== 'completed' && t.priority === 'high'),
+      medium: st((t) => t.status !== 'completed' && t.priority === 'medium'),
+      low: st((t) => t.status !== 'completed' && t.priority === 'low'),
+    };
+    const calTodayItems = [
+      ...doItems.filter((i) => i.scheduledDate === today && !i.completed).map((i) => ({ id: i.id, title: i.title, time: i.scheduledTime || 'Anytime' })),
+      ...tasks.filter((t) => t.dueDate === today && t.status !== 'completed' && t.status !== 'cancelled').map((t) => ({ id: t.id, title: t.title, time: t.dueTime || 'Due today' })),
+    ].slice(0, 5);
     const marked = new Set<string>(); tasks.forEach((t) => t.dueDate && marked.add(t.dueDate)); doItems.forEach((i) => i.scheduledDate && marked.add(i.scheduledDate));
     const proj = projects.filter((p) => ['active', 'planning'].includes(p.status)).slice(0, 3).map((p) => {
       const pt = tasks.filter((t) => t.projectId === p.id && t.status !== 'cancelled'); const done = pt.filter((t) => t.status === 'completed').length;
@@ -170,7 +189,7 @@ export const DashboardView: React.FC<Props> = ({ setActiveTab }) => {
       focusToday === 0 ? { k: 'Focus Opportunity', t: 'No focus time logged yet. Try a 25-min session.', icon: <Clock size={16} /> } : { k: 'Focus Logged', t: `${formatMinutes(focusToday)} of focus today.`, icon: <Clock size={16} /> },
       data.tasksTotal === 0 ? { k: 'Plan Ahead', t: 'You have no tasks today. Add key tasks or goals.', icon: <Calendar size={16} /> } : { k: 'Stay on Tasks', t: `${data.tasksTotal - data.tasksDone} task(s) still open today.`, icon: <CheckSquare size={16} /> },
     ];
-    return { week, avg, best, streak, tstat, balance, marked, proj, insights };
+    return { week, avg, best, streak, tstat, tCompletionPct, tPriority, balance, spendingPie, calTodayItems, marked, proj, insights };
   }, [habits, logs, tasks, doItems, txs, projects, today, data.progress, data.tasksTotal, data.tasksDone, focusToday]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [calMonth, setCalMonth] = useState(() => startOfMonth(new Date()));
@@ -242,31 +261,114 @@ export const DashboardView: React.FC<Props> = ({ setActiveTab }) => {
         </Panel>
 
         <Panel go={setActiveTab} label="Task overview" icon={<CheckSquare size={17} />} title="Task Overview" sub="All tasks at a glance" action={{ label: 'All', to: 'dolist' }}>
-          <div className="dash-tasklist">
-            {([['Completed', extra.tstat.completed, 'var(--success)'], ['In Progress', extra.tstat.progress, 'var(--info, var(--accent-primary))'], ['Pending', extra.tstat.pending, 'var(--text-muted)'], ['Due Today', extra.tstat.dueToday, 'var(--warning)'], ['Overdue', extra.tstat.overdue, 'var(--danger)']] as const).map(([name, n, color]) => (
-              <div key={name} className="dash-task-chip" style={{ borderLeft: `3px solid ${color}` }}><span>{name}</span><strong className="num">{n}</strong></div>
-            ))}
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, gap: '0.45rem' }}>
+            <div className="dash-tasklist">
+              {([['Completed', extra.tstat.completed, 'var(--success)'], ['In Progress', extra.tstat.progress, 'var(--info, var(--accent-primary))'], ['Pending', extra.tstat.pending, 'var(--text-muted)'], ['Due Today', extra.tstat.dueToday, 'var(--warning)'], ['Overdue', extra.tstat.overdue, 'var(--danger)']] as const).map(([name, n, color]) => (
+                <div key={name} className="dash-task-chip" style={{ borderLeft: `3px solid ${color}` }}><span>{name}</span><strong className="num">{n}</strong></div>
+              ))}
+            </div>
+            <div style={{ borderTop: '1px solid var(--divider)', paddingTop: '0.45rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
+                <span className="subtitle">Completion Rate</span>
+                <strong className="num">{extra.tCompletionPct}%</strong>
+              </div>
+              <div className="progress-bar-track" style={{ height: 5 }}><div className="progress-bar-fill" style={{ width: `${extra.tCompletionPct}%` }} /></div>
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
+                <span className="chip chip-danger num" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>Crit {extra.tPriority.critical}</span>
+                <span className="chip chip-warning num" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>High {extra.tPriority.high}</span>
+                <span className="chip chip-info num" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>Med {extra.tPriority.medium}</span>
+                <span className="chip chip-neutral num" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>Low {extra.tPriority.low}</span>
+              </div>
+            </div>
           </div>
         </Panel>
 
         <Panel go={setActiveTab} label="Financial snapshot" icon={<Square size={17} />} title="Financial Snapshot" sub="Your financial overview" action={{ label: 'Finance', to: 'finance' }} right={<span className="subtitle dash-sub">This Month</span>}>
-          <div className="dash-balance"><div className="subtitle dash-sub">Current Balance</div><div className="num dash-balance-value">{money(extra.balance, currency)}</div>{data.dSave !== null && <span className="subtitle dash-sub">{data.dSave >= 0 ? '↑' : '↓'} {Math.abs(data.dSave)}% savings vs last month</span>}</div>
-          <div className="dash-two">
-            <div className="dash-mini"><span className="subtitle dash-sub">Income</span><strong className="num">{money(data.income, currency)}</strong></div>
-            <div className="dash-mini"><span className="subtitle dash-sub">Expenses</span><strong className="num">{money(data.spend, currency)}</strong></div>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, gap: '0.45rem' }}>
+            <div>
+              <div className="dash-balance" style={{ marginBottom: '0.35rem' }}><div className="subtitle dash-sub">Current Balance</div><div className="num dash-balance-value" style={{ fontSize: '1.45rem' }}>{money(extra.balance, currency)}</div>{data.dSave !== null && <span className="subtitle dash-sub">{data.dSave >= 0 ? '↑' : '↓'} {Math.abs(data.dSave)}% savings vs last month</span>}</div>
+              <div className="dash-two">
+                <div className="dash-mini"><span className="subtitle dash-sub">Income</span><strong className="num">{money(data.income, currency)}</strong></div>
+                <div className="dash-mini"><span className="subtitle dash-sub">Expenses</span><strong className="num">{money(data.spend, currency)}</strong></div>
+              </div>
+              <div className="progress-bar-track" style={{ height: 5, marginTop: 6 }}><div style={{ width: `${data.income ? Math.min(100, (data.spend / data.income) * 100) : 0}%`, height: '100%', background: 'var(--accent-primary)', borderRadius: 999 }} /></div>
+              <div className="subtitle dash-sub" style={{ marginTop: 3 }}>Spent: {data.income ? Math.round((data.spend / data.income) * 100) : 0}% of income</div>
+            </div>
+
+            {/* Small circle piechart for Financial Snapshot */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--divider)', paddingTop: '0.45rem', minWidth: 0 }}>
+              <div style={{ position: 'relative', width: 74, height: 74, flex: 'none' }}>
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie data={extra.spendingPie.length ? extra.spendingPie : [{ name: 'None', value: 1, color: 'var(--progress-track)' }]} dataKey="value" innerRadius={22} outerRadius={34} stroke="var(--bg-surface)" strokeWidth={1.5} isAnimationActive={false}>
+                      {(extra.spendingPie.length ? extra.spendingPie : [{ name: 'None', value: 1, color: 'var(--progress-track)' }]).map((c) => <Cell key={c.name} fill={c.color} />)}
+                    </Pie>
+                    {extra.spendingPie.length > 0 && <Tooltip formatter={(v) => money(Number(v), currency)} />}
+                  </PieChart>
+                </ResponsiveContainer>
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', fontSize: '0.62rem', fontWeight: 700 }} className="num">
+                  {data.income ? `${Math.round((data.spend / data.income) * 100)}%` : '0%'}
+                </div>
+              </div>
+              <ul style={{ listStyle: 'none', flex: 1, margin: 0, padding: 0, minWidth: 0, fontSize: '0.7rem' }}>
+                {extra.spendingPie.slice(0, 3).map((c) => (
+                  <li key={c.name} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '1.5px 0' }}>
+                    <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 2, background: c.color, flex: 'none' }} />
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                    <span className="num" style={{ fontWeight: 600 }}>{money(c.value, currency)}</span>
+                  </li>
+                ))}
+                {!extra.spendingPie.length && <li className="subtitle">No expenses this month.</li>}
+              </ul>
+            </div>
           </div>
-          <div className="progress-bar-track" style={{ height: 6, marginTop: 8 }}><div style={{ width: `${data.income ? Math.min(100, (data.spend / data.income) * 100) : 0}%`, height: '100%', background: 'var(--accent-primary)', borderRadius: 999 }} /></div>
-          <div className="subtitle dash-sub" style={{ marginTop: 4 }}>Spent: {data.income ? Math.round((data.spend / data.income) * 100) : 0}% of income</div>
         </Panel>
 
-        <Panel go={setActiveTab} label="Calendar" icon={<Calendar size={17} />} title="Calendar" right={<span style={{ display: 'flex', gap: 4, alignItems: 'center' }}><button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label="Previous month" onClick={() => setCalMonth(subMonths(calMonth, 1))}>‹</button><strong className="dash-sub num" style={{ minWidth: 78, textAlign: 'center' }}>{format(calMonth, 'MMM yyyy')}</strong><button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label="Next month" onClick={() => setCalMonth(subMonths(calMonth, -1))}>›</button></span>}>
-          <div className="dash-cal" role="grid" aria-label={format(calMonth, 'MMMM yyyy')}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="subtitle dash-cal-h">{d}</span>)}
-            {monthDays.map((d, i) => d ? (
-              <button type="button" key={i} onClick={() => setActiveTab('calendar')} className={`dash-cal-d ${isSameDay(d, now) ? 'is-today' : ''}`} aria-label={format(d, 'EEEE, MMM d')}>{d.getDate()}{extra.marked.has(format(d, 'yyyy-MM-dd')) && <i aria-hidden="true" />}</button>
-            ) : <span key={i} />)}
+        <section className="liquid-panel dash-panel" aria-label="Calendar" style={{ gridColumn: 'span 2' }}>
+          <div className="dash-panel-head">
+            <div style={{ minWidth: 0 }}>
+              <h2 className="dash-panel-title"><Calendar size={17} />Calendar</h2>
+              <p className="subtitle dash-sub">Month overview &amp; today&apos;s scheduled events</p>
+            </div>
+            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label="Previous month" onClick={() => setCalMonth(subMonths(calMonth, 1))}>‹</button>
+              <strong className="dash-sub num" style={{ minWidth: 78, textAlign: 'center' }}>{format(calMonth, 'MMM yyyy')}</strong>
+              <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label="Next month" onClick={() => setCalMonth(subMonths(calMonth, -1))}>›</button>
+              <button type="button" className="link-action" style={{ marginLeft: 6 }} onClick={() => setActiveTab('calendar')}>Calendar →</button>
+            </span>
           </div>
-        </Panel>
+          <div className="dash-panel-body" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: '0.85rem', alignItems: 'stretch' }}>
+            <div className="dash-cal" role="grid" aria-label={format(calMonth, 'MMMM yyyy')} style={{ alignContent: 'space-between' }}>
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="subtitle dash-cal-h">{d}</span>)}
+              {monthDays.map((d, i) => d ? (
+                <button type="button" key={i} onClick={() => setActiveTab('calendar')} className={`dash-cal-d ${isSameDay(d, now) ? 'is-today' : ''}`} aria-label={format(d, 'EEEE, MMM d')}>{d.getDate()}{extra.marked.has(format(d, 'yyyy-MM-dd')) && <i aria-hidden="true" />}</button>
+              ) : <span key={i} />)}
+            </div>
+            <div style={{ borderLeft: '1px solid var(--divider)', paddingLeft: '0.75rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <span style={{ fontSize: '0.76rem', fontWeight: 700 }}>Today&apos;s Events</span>
+                  <span className="chip chip-neutral num" style={{ fontSize: '0.66rem', padding: '1px 6px' }}>{extra.calTodayItems.length}</span>
+                </div>
+                {extra.calTodayItems.length === 0 ? (
+                  <p className="subtitle" style={{ fontSize: '0.74rem' }}>No tasks or events scheduled today.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {extra.calTodayItems.map((it) => (
+                      <div key={it.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: '0.76rem', alignItems: 'center', padding: '3px 6px', borderRadius: 6, background: 'var(--surface-sunken)' }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>• {it.title}</span>
+                        <span className="num subtitle" style={{ flex: 'none', fontSize: '0.68rem' }}>{it.time}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button type="button" className="btn btn-secondary btn-xs" style={{ width: '100%', justifyContent: 'center', marginTop: 6 }} onClick={() => setActiveTab('calendar')}>
+                Open Full Calendar →
+              </button>
+            </div>
+          </div>
+        </section>
 
         <Panel go={setActiveTab} label="Workspace and active projects" icon={<FileText size={17} />} title="Workspace / Projects" sub="Your ongoing work" action={{ label: 'View All', to: 'workspace' }}>
           {extra.proj.length === 0 && !latestNote ? <p className="subtitle">No active projects or notes yet. Open Workspace to start one.</p> : (
@@ -280,14 +382,6 @@ export const DashboardView: React.FC<Props> = ({ setActiveTab }) => {
               {latestNote && <li className="dash-row"><FileText size={14} aria-hidden="true" /><div style={{ flex: 1, minWidth: 0 }}><div className="dash-row-title">{latestNote.title || 'Untitled'}</div><div className="subtitle dash-sub">Latest note · {relativeTime(latestNote.updatedAt)}</div></div></li>}
             </ul>
           )}
-        </Panel>
-
-        <Panel go={setActiveTab} label="Smart insights" icon={<Zap size={17} />} title="Smart Insights / AI Analyst" sub="Personalized recommendations" action={{ label: 'Analyze', to: 'insights' }}>
-          <ul className="dash-list">
-            {extra.insights.map((i) => (
-              <li key={i.k}><button type="button" className="dash-insight" onClick={() => setActiveTab('insights')}><span className="dash-insight-icon">{i.icon}</span><span style={{ minWidth: 0, flex: 1, textAlign: 'left' }}><strong>{i.k}</strong><span className="subtitle dash-sub" style={{ display: 'block' }}>{i.t}</span></span><ChevronRight size={15} aria-hidden="true" /></button></li>
-            ))}
-          </ul>
         </Panel>
       </div>
 

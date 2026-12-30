@@ -5,19 +5,13 @@ import { FONTS, THEME_LIST, THEMES, ThemeDefinition } from './themes';
 import { BACKGROUNDS, BACKGROUND_BY_ID } from './backgrounds';
 import { computeAdaptive } from './adaptive';
 import { contrastRatio } from './validation';
+import { FONT_SIZES, FontSizeId, applyFontSize, readFontSize } from './persistence';
 import {
-  FOCUS_TONES,
-  FocusToneId,
-  NOTIFICATION_TONES,
-  NotificationToneId,
-  getFocusTone,
-  getNotificationTone,
-  playFocusTone,
-  playNotificationTone,
-  setFocusTone,
-  setNotificationTone,
-  setSoundEnabled,
-  soundEnabled,
+  REMINDER_TONES,
+  ReminderToneId,
+  getReminderTone,
+  playReminderTone,
+  setReminderTone,
 } from '../lib/sound';
 
 /** Miniature, self-contained rendering of a theme using the theme's own tokens. */
@@ -47,9 +41,8 @@ const optionStyle = (selected: boolean): React.CSSProperties => ({ textAlign: 'l
 
 export const AppearanceSection: React.FC = () => {
   const { preference, setPreference, saveState } = useTheme();
-  const [uiSound, setUiSound] = useState(soundEnabled);
-  const [notifyTone, setNotifyToneState] = useState<NotificationToneId>(getNotificationTone);
-  const [focusTone, setFocusToneState] = useState<FocusToneId>(getFocusTone);
+  const [fontSize, setFontSizeState] = useState<FontSizeId>(readFontSize);
+  const [reminderTone, setReminderToneState] = useState<ReminderToneId>(getReminderTone);
 
   const theme = THEMES[preference.themeId];
   const bg = BACKGROUND_BY_ID[preference.backgroundId];
@@ -60,23 +53,22 @@ export const AppearanceSection: React.FC = () => {
     { label: 'Dark backgrounds', items: BACKGROUNDS.filter((b) => b.group === 'dark') },
   ];
 
-  const selectNotifyTone = (id: NotificationToneId) => {
-    setNotificationTone(id);
-    setNotifyToneState(id);
-    if (id !== 'none') playNotificationTone(id);
+  const selectFontSize = (id: FontSizeId) => {
+    applyFontSize(id);
+    setFontSizeState(id);
   };
 
-  const selectFocusTone = (id: FocusToneId) => {
-    setFocusTone(id);
-    setFocusToneState(id);
-    if (id !== 'none') playFocusTone(id);
+  const selectTone = (id: ReminderToneId) => {
+    setReminderTone(id);
+    setReminderToneState(id);
+    if (id !== 'none') playReminderTone(id);
   };
 
   return (
     <section className="liquid-panel" aria-labelledby="appearance-heading" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <div>
         <h3 id="appearance-heading" style={{ fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Palette size={20} /> Appearance</h3>
-        <p className="subtitle" style={{ fontSize: '0.875rem', marginTop: 4 }}>Choose a background, theme, font, and sound tones. Selecting a background automatically pairs its matching theme, and you can also customize the theme independently.</p>
+        <p className="subtitle" style={{ fontSize: '0.875rem', marginTop: 4 }}>Customize your theme, font style, font size, background, and reminder tone.</p>
       </div>
 
       <div>
@@ -114,8 +106,26 @@ export const AppearanceSection: React.FC = () => {
                 </div>
                 <div style={{ fontFamily: f.body, fontSize: '0.9rem', fontWeight: 600, marginTop: 8 }}>{f.name}</div>
                 <div style={{ fontFamily: f.body, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{f.style}</div>
-                <div style={{ fontFamily: f.body, fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 6 }}>Build better habits.</div>
+                <div style={{ fontFamily: f.body, fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 6 }}>Build better routines.</div>
               </button>);
+          })}
+        </div>
+      </div>
+
+      <div>
+        <h4 style={{ fontSize: '0.95rem', marginBottom: 8 }}>Font Size</h4>
+        <div role="radiogroup" aria-label="Font size" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
+          {FONT_SIZES.map((s) => {
+            const selected = fontSize === s.id;
+            return (
+              <button key={s.id} type="button" role="radio" aria-checked={selected} onClick={() => selectFontSize(s.id)} style={{ ...optionStyle(selected), display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.65rem 0.85rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{s.label}</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{s.hint} · {s.px}</div>
+                </div>
+                {selected && <Check size={15} aria-hidden="true" style={{ color: 'var(--accent-primary)' }} />}
+              </button>
+            );
           })}
         </div>
       </div>
@@ -147,76 +157,33 @@ export const AppearanceSection: React.FC = () => {
         ))}
       </div>
 
-      {/* Sound & Tones */}
-      <div style={{ borderTop: '1px solid var(--divider)', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <div>
-            <h4 style={{ fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}><Volume2 size={16} /> Sound &amp; Tones</h4>
-            <p className="subtitle" style={{ fontSize: '0.8rem', marginTop: 2 }}>Choose your notification chime, focus-block alarm, and UI feedback sounds.</p>
-          </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={uiSound}
-              onChange={(e) => {
-                setSoundEnabled(e.target.checked);
-                setUiSound(e.target.checked);
-              }}
-            />
-            UI click sounds
-          </label>
+      {/* Unified Tones for Reminders & Focus Blocks */}
+      <div style={{ borderTop: '1px solid var(--divider)', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div>
+          <h4 style={{ fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}><Volume2 size={16} /> Tones for Reminders</h4>
+          <p className="subtitle" style={{ fontSize: '0.8rem', marginTop: 2 }}>One unified tone for scheduled notifications, reminders, and focus-block timers.</p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
-          <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>Notification Tone</div>
-            <div role="radiogroup" aria-label="Notification tone" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {NOTIFICATION_TONES.map((t) => {
-                const selected = notifyTone === t.id;
-                return (
-                  <div key={t.id} style={{ ...optionStyle(selected), padding: '0.55rem 0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }} onClick={() => selectNotifyTone(t.id)} role="radio" aria-checked={selected} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNotifyTone(t.id); } }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {selected && <Check size={14} style={{ color: 'var(--accent-primary)' }} />}
-                        {t.label}
-                      </div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t.description}</div>
-                    </div>
-                    {t.id !== 'none' && (
-                      <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label={`Preview ${t.label}`} onClick={(e) => { e.stopPropagation(); playNotificationTone(t.id); }}>
-                        <Play size={12} />
-                      </button>
-                    )}
+        <div role="radiogroup" aria-label="Reminder tone" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.6rem' }}>
+          {REMINDER_TONES.map((t) => {
+            const selected = reminderTone === t.id;
+            return (
+              <div key={t.id} style={{ ...optionStyle(selected), padding: '0.6rem 0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }} onClick={() => selectTone(t.id)} role="radio" aria-checked={selected} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectTone(t.id); } }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {selected && <Check size={14} style={{ color: 'var(--accent-primary)' }} />}
+                    {t.label}
                   </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>Focus Block &amp; Timer Alarm</div>
-            <div role="radiogroup" aria-label="Focus block tone" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {FOCUS_TONES.map((t) => {
-                const selected = focusTone === t.id;
-                return (
-                  <div key={t.id} style={{ ...optionStyle(selected), padding: '0.55rem 0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }} onClick={() => selectFocusTone(t.id)} role="radio" aria-checked={selected} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectFocusTone(t.id); } }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {selected && <Check size={14} style={{ color: 'var(--accent-primary)' }} />}
-                        {t.label}
-                      </div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t.description}</div>
-                    </div>
-                    {t.id !== 'none' && (
-                      <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label={`Preview ${t.label}`} onClick={(e) => { e.stopPropagation(); playFocusTone(t.id); }}>
-                        <Play size={12} />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t.description}</div>
+                </div>
+                {t.id !== 'none' && (
+                  <button type="button" className="btn btn-secondary btn-icon btn-xs" aria-label={`Preview ${t.label}`} onClick={(e) => { e.stopPropagation(); playReminderTone(t.id); }}>
+                    <Play size={12} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 

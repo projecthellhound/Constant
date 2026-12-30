@@ -8,7 +8,6 @@ export type BackgroundId =
   | 'blue-peaks'
   | 'emerald-waves'
   | 'azure-wave'
-  | 'starry-citadel'
   | 'warm-reeds';
 
 export type PairedThemeId = 'sage-minimal' | 'warm-monochrome' | 'dark-mode';
@@ -41,8 +40,6 @@ import full7 from '../assets/backgrounds/bg-07-emerald-waves.webp';
 import thumb7 from '../assets/backgrounds/bg-07-emerald-waves-thumb.webp';
 import full8 from '../assets/backgrounds/bg-08-azure-wave.webp';
 import thumb8 from '../assets/backgrounds/bg-08-azure-wave-thumb.webp';
-import full9 from '../assets/backgrounds/bg-09-starry-citadel.webp';
-import thumb9 from '../assets/backgrounds/bg-09-starry-citadel-thumb.webp';
 import full10 from '../assets/backgrounds/bg-10-warm-reeds.webp';
 import thumb10 from '../assets/backgrounds/bg-10-warm-reeds-thumb.webp';
 
@@ -55,7 +52,6 @@ export const BACKGROUNDS: BackgroundDef[] = [
   { n: 6, id: 'blue-peaks', name: 'Blue Peaks', group: 'dark', themeId: 'dark-mode', url: full6, thumb: thumb6, lum: { p5: 0.0095, p50: 0.185, p95: 0.7589 } },
   { n: 7, id: 'emerald-waves', name: 'Emerald Waves', group: 'dark', themeId: 'dark-mode', url: full7, thumb: thumb7, lum: { p5: 0.0016, p50: 0.004, p95: 0.0461 } },
   { n: 8, id: 'azure-wave', name: 'Azure Wave', group: 'dark', themeId: 'dark-mode', url: full8, thumb: thumb8, lum: { p5: 0.0015, p50: 0.0273, p95: 0.7374 } },
-  { n: 9, id: 'starry-citadel', name: 'Starry Citadel', group: 'dark', themeId: 'dark-mode', url: full9, thumb: thumb9, lum: { p5: 0.005, p50: 0.0762, p95: 0.3448 } },
-  { n: 10, id: 'warm-reeds', name: 'Warm Reeds', group: 'light', themeId: 'warm-monochrome', url: full10, thumb: thumb10, lum: { p5: 0.2348, p50: 0.491, p95: 0.8033 } },
+  { n: 9, id: 'warm-reeds', name: 'Warm Reeds', group: 'light', themeId: 'warm-monochrome', url: full10, thumb: thumb10, lum: { p5: 0.2348, p50: 0.491, p95: 0.8033 } },
 ];
 export const BACKGROUND_BY_ID: Record<string, BackgroundDef> = Object.fromEntries(BACKGROUNDS.map((b) => [b.id, b]));

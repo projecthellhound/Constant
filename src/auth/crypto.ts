@@ -28,4 +28,6 @@ export async function verifyPassword(password: string, hash: string, salt: strin
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const validatePasswordStrength = (pw: string): string | null => (pw.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : null);
+export const isValidPasscode = (p: string) => /^\d{4}$/.test(p);
+export const validatePasscode = (p: string): string | null => (isValidPasscode(p) ? null : 'Enter a 4-digit numeric passcode.');
 export const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());

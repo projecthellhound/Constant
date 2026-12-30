@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { UserPlus, X } from 'lucide-react';
 import { addUserProfile } from '../auth/account';
-import { isValidEmail, validatePasswordStrength } from '../auth/crypto';
-import { playCreate } from '../lib/sound';
+import { isValidEmail, validatePasscode } from '../auth/crypto';
 
 interface Props { isOpen: boolean; onClose: () => void; onAdded?: () => void }
 
@@ -25,13 +24,12 @@ export const AddUserModal: React.FC<Props> = ({ isOpen, onClose, onAdded }) => {
     setError('');
     if (!name.trim()) return setError('Enter a name for this user.');
     if (!isValidEmail(email)) return setError('Enter a valid email address.');
-    const weak = validatePasswordStrength(password); if (weak) return setError(weak);
+    const weak = validatePasscode(password); if (weak) return setError(weak);
     if (password !== confirm) return setError('Passwords do not match.');
     setBusy(true);
     try {
       const res = await addUserProfile({ name, email, password });
       if (res === 'email_taken') { setError('That email is already used by another profile on this device.'); return; }
-      playCreate();
       onAdded?.();
       close();
     } catch (err: any) {

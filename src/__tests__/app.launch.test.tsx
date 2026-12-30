@@ -31,8 +31,8 @@ describe('App launch', () => {
     await screen.findByRole('form', { name: 'Create account' }, { timeout: 5000 });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rithish' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'r@example.com' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-horse' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'correct-horse' } });
+    fireEvent.change(screen.getByLabelText('4-digit passcode'), { target: { value: '4829' } });
+    fireEvent.change(screen.getByLabelText('Confirm passcode'), { target: { value: '4829' } });
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }));
     expect(await screen.findByText(/Rithish!/, {}, { timeout: 5000 })).toBeTruthy();   // dashboard greeting
     expect(screen.getByRole('navigation', { name: 'Modules' })).toBeTruthy();

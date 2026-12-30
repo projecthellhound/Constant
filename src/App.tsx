@@ -12,7 +12,6 @@ import { db } from './db/schema';
 import { LoginPortal } from './components/LoginPortal';
 import { hasAccount, isSessionActive, endSession, recordLogin } from './auth/account';
 import { RESET_EVENT } from './views/SettingsView';
-import { installGlobalClickSound } from './lib/sound';
 import { SplashScreen } from './components/SplashScreen';
 
 // Heavy views are split into their own chunks so the main bundle stays small.
@@ -56,9 +55,6 @@ export const App: React.FC = () => {
       return () => clearTimeout(timer);
     });
   }, []);
-
-  // A single global, capture-phase click listener drives the app-wide click sound effect.
-  useEffect(() => installGlobalClickSound(), []);
 
   // Advances the 24h streak-freeze protection window once per authenticated session (covers both
   // a resumed session at launch and a fresh sign-in/switch-user — see auth/account.ts).

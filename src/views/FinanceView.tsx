@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, FinanceTransaction, FinanceAccount, FinanceBudget, FinanceSavingsGoal } from '../db/schema';
-import { Plus, Trash2, Edit3, DollarSign, ArrowUpRight, ArrowDownLeft, RefreshCw, Wallet, PiggyBank, PieChart, Tag as TagIcon, CreditCard, Landmark, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Edit3, DollarSign, ArrowUpRight, ArrowDownLeft, RefreshCw, Wallet, PiggyBank, PieChart, Tag as TagIcon, CreditCard, Landmark, ShieldAlert, CheckCircle2, MoreVertical } from 'lucide-react';
 import { format } from 'date-fns';
 import { FinanceOverview } from '../components/FinanceOverview';
 import { TransactionForm } from '../components/TransactionForm';
@@ -16,6 +16,8 @@ export const FinanceView: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'overview' | 'transactions' | 'accounts' | 'budgets' | 'savings'>('overview');
   const [timeframe, setTimeframe] = useState<'monthly' | 'weekly' | 'yearly' | 'all'>('monthly');
+  const [finMenu, setFinMenu] = useState(false);
+  const [selectedTxIds, setSelectedTxIds] = useState<Set<string>>(new Set());
 
   // Modals state
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
@@ -153,6 +155,20 @@ export const FinanceView: React.FC = () => {
           <button className="btn btn-primary btn-xs" style={{ height: 34, padding: '0 0.85rem' }} onClick={() => { setTxToEdit(null); setIsTxModalOpen(true); }}>
             <Plus size={15} /> Add Transaction
           </button>
+          <div style={{ position: 'relative' }}>
+            <button type="button" className="btn btn-secondary btn-icon btn-xs" style={{ height: 34, width: 34 }} aria-label="More finance actions" aria-haspopup="menu" aria-expanded={finMenu} onClick={() => setFinMenu((o) => !o)}><MoreVertical size={15} /></button>
+            {finMenu && (
+              <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 40, minWidth: 190, background: 'var(--bg-elevated)', border: '1px solid var(--border-hover)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)', padding: 4, display: 'flex', flexDirection: 'column' }}>
+                <button role="menuitem" className="row-hover" onClick={() => { setActiveTab('transactions'); setSelectedTxIds(new Set(transactions.map((t) => t.id))); setFinMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>Select all</button>
+                {selectedTxIds.size > 0 && (
+                  <>
+                    <button role="menuitem" className="row-hover" onClick={() => { setSelectedTxIds(new Set()); setFinMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem' }}>Deselect all</button>
+                    <button role="menuitem" className="row-hover" onClick={async () => { const ids = [...selectedTxIds]; if (ids.length && confirm(`Delete ${ids.length} selected transaction(s)?`)) { await db.financeTransactions.bulkDelete(ids); setSelectedTxIds(new Set()); } setFinMenu(false); }} style={{ textAlign: 'left', padding: '0.45rem 0.7rem', background: 'none', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem', color: 'var(--danger)' }}>Delete selected</button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -162,9 +178,18 @@ export const FinanceView: React.FC = () => {
       {/* Tab 2: Full Transactions Table */}
       {activeTab === 'transactions' && (
         <div className="liquid-panel" style={{ padding: '1.5rem' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 1rem 0', color: 'var(--text-primary)' }}>
-            Authoritative Transactions Log
-          </h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: 8, flexWrap: 'wrap' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+              Authoritative Transactions Log
+            </h3>
+            {selectedTxIds.size > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="num" style={{ fontSize: '0.82rem', fontWeight: 600 }}>{selectedTxIds.size} selected</span>
+                <button type="button" className="btn btn-danger btn-xs" onClick={async () => { const ids = [...selectedTxIds]; if (ids.length && confirm(`Delete ${ids.length} selected transaction(s)?`)) { await db.financeTransactions.bulkDelete(ids); setSelectedTxIds(new Set()); } }}>Delete selected</button>
+                <button type="button" className="btn btn-secondary btn-xs" onClick={() => setSelectedTxIds(new Set())}>Cancel</button>
+              </div>
+            )}
+          </div>
           {transactions.length === 0 ? (
             <p style={{ color: 'var(--text-muted)' }}>No transactions found.</p>
           ) : (
@@ -172,6 +197,7 @@ export const FinanceView: React.FC = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                    {selectedTxIds.size > 0 && <th style={{ padding: '0.75rem', width: 32 }}><input type="checkbox" aria-label="Select all transactions" checked={selectedTxIds.size === transactions.length && transactions.length > 0} onChange={(e) => setSelectedTxIds(e.target.checked ? new Set(transactions.map((t) => t.id)) : new Set())} /></th>}
                     <th style={{ padding: '0.75rem' }}>Date</th>
                     <th style={{ padding: '0.75rem' }}>Type</th>
                     <th style={{ padding: '0.75rem' }}>Category / Merchant</th>
@@ -181,7 +207,8 @@ export const FinanceView: React.FC = () => {
                 </thead>
                 <tbody>
                   {transactions.map((tx) => (
-                    <tr key={tx.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                    <tr key={tx.id} style={{ borderBottom: '1px solid var(--border-color)', background: selectedTxIds.has(tx.id) ? 'var(--accent-soft)' : undefined }}>
+                      {selectedTxIds.size > 0 && <td style={{ padding: '0.75rem' }}><input type="checkbox" aria-label={`Select transaction ${tx.category}`} checked={selectedTxIds.has(tx.id)} onChange={() => setSelectedTxIds((cur) => { const n = new Set(cur); n.has(tx.id) ? n.delete(tx.id) : n.add(tx.id); return n; })} /></td>}
                       <td style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>{tx.date}</td>
                       <td style={{ padding: '0.75rem', textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 700, color: tx.type === 'income' ? 'var(--success)' : 'var(--danger)' }}>
                         {tx.type}

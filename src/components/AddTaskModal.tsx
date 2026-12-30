@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { db, Task, DoItem } from '../db/schema';
 import { X, Plus, Calendar, CheckSquare, Trash2, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
-import { playCreate } from '../lib/sound';
 
 interface AddTaskModalProps {
   isOpen: boolean;
@@ -169,7 +168,6 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, onClose, tas
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
-      playCreate();
     }
 
     // Insert the Do-List (preserves ids, completion times, and any scheduling)

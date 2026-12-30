@@ -13,7 +13,7 @@ interface SidebarProps { activeTab: ActiveTab; setActiveTab: (tab: ActiveTab) =>
 
 const SECTIONS: { label: string; items: { id: ActiveTab; label: string; icon: LucideIcon }[] }[] = [
   { label: 'Overview', items: [{ id: 'dashboard', label: 'Home', icon: LayoutDashboard }] },
-  { label: 'Plan & Track', items: [{ id: 'habits', label: 'Habits', icon: CalendarDays }, { id: 'dolist', label: 'To-Do List', icon: ListChecks }, { id: 'calendar', label: 'Calendar', icon: Calendar }] },
+  { label: 'Plan & Track', items: [{ id: 'habits', label: 'Routine', icon: CalendarDays }, { id: 'dolist', label: 'To-Do List', icon: ListChecks }, { id: 'calendar', label: 'Calendar', icon: Calendar }] },
   { label: 'Manage', items: [{ id: 'finance', label: 'Finance', icon: DollarSign }, { id: 'workspace', label: 'Workspace', icon: Layers }] },
   { label: 'Insights', items: [{ id: 'analytics', label: 'Analytics', icon: BarChart2 }, { id: 'insights', label: 'Smart Insights', icon: Sparkles }] },
 ];

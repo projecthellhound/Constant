@@ -9,7 +9,7 @@ import { AIEnginePanel } from '../components/AIEnginePanel';
 import { resetAllDataToInitialState } from '../db/seed';
 import { exportAllTables, hasRecognizedTable, importTables } from '../db/backup';
 import { changePassword, checkPassword } from '../auth/account';
-import { isValidEmail, validatePasswordStrength } from '../auth/crypto';
+import { isValidEmail, validatePasscode } from '../auth/crypto';
 
 type Section = 'profile' | 'ai' | 'appearance' | 'notifications';
 type Protected = 'export' | 'import' | 'clear';
@@ -96,14 +96,14 @@ export const SettingsView: React.FC = () => {
   const savePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwMsg(null);
-    const weak = validatePasswordStrength(newPw);
+    const weak = validatePasscode(newPw);
     if (weak) return setPwMsg({ ok: false, text: weak });
-    if (newPw !== confPw) return setPwMsg({ ok: false, text: 'New passwords do not match.' });
-    if (newPw === curPw) return setPwMsg({ ok: false, text: 'Choose a password different from the current one.' });
+    if (newPw !== confPw) return setPwMsg({ ok: false, text: 'New passcodes do not match.' });
+    if (newPw === curPw) return setPwMsg({ ok: false, text: 'Choose a passcode different from the current one.' });
     const ok = await changePassword(curPw, newPw);
-    if (!ok) return setPwMsg({ ok: false, text: 'Current password is incorrect.' });
+    if (!ok) return setPwMsg({ ok: false, text: 'Current passcode is incorrect.' });
     closePw();
-    setPwMsg({ ok: true, text: 'Password updated.' });
+    setPwMsg({ ok: true, text: 'Passcode updated.' });
   };
 
   const request = (a: Protected) => { setPending(a); setVerifyPw(''); setVerifyErr(''); setDbMsg(null); };
@@ -236,7 +236,7 @@ export const SettingsView: React.FC = () => {
               <button type="button" className="link-action" aria-label="Close" onClick={() => setPending(null)}><X size={16} /></button>
             </div>
             {pending === 'clear' && <p style={{ fontSize: '0.85rem', color: 'var(--danger)' }}>This permanently deletes your profile and all data on this device. You will need to create a new account.</p>}
-            <div className="form-group"><label className="form-label" htmlFor="verify-pw">Enter your password to continue</label><input id="verify-pw" className="form-input" type="password" autoFocus autoComplete="current-password" value={verifyPw} onChange={(e) => setVerifyPw(e.target.value)} /></div>
+            <div className="form-group"><label className="form-label" htmlFor="verify-pw">Enter your passcode to continue</label><input id="verify-pw" className="form-input" type="password" autoFocus autoComplete="current-password" value={verifyPw} onChange={(e) => setVerifyPw(e.target.value)} /></div>
             {verifyErr && <p role="alert" className="chip chip-danger" style={{ alignSelf: 'flex-start' }}>{verifyErr}</p>}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setPending(null)}>Cancel</button>
